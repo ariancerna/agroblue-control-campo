@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, ClipboardCheck, Lock, Stethoscope, TrendingUp } from "lucide-react";
 import { avanzarTicket, cerrarTicket, escalarTicket, type ResultadoTicket } from "@/app/(app)/mesa-de-ayuda/actions";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import type { EstadoTicket } from "@/generated/prisma/enums";
 
 type TicketActionsProps = {
@@ -20,16 +21,23 @@ const SIGUIENTE: Partial<Record<EstadoTicket, { label: string; icon: typeof Chec
   EN_DIAGNOSTICO: { label: "Marcar como resuelto", icon: Check, variant: "success" },
 };
 
+const AVISO: Partial<Record<EstadoTicket, string>> = {
+  REGISTRADO: "Ticket clasificado y asignado a ti",
+  CLASIFICADO: "Diagnóstico iniciado",
+  EN_DIAGNOSTICO: "Ticket marcado como resuelto",
+};
+
 export function TicketActions({ ticketId, estado, permisos }: TicketActionsProps) {
   const router = useRouter();
   const [pendiente, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const ejecutar = (accion: (id: string) => Promise<ResultadoTicket>) =>
+  const ejecutar = (accion: (id: string) => Promise<ResultadoTicket>, exito: string) =>
     startTransition(async () => {
       setError(null);
       const r = await accion(ticketId);
       if (!r.ok) setError(r.error ?? "No se pudo completar la acción.");
+      else toast.success(exito);
       router.refresh();
     });
 
@@ -40,17 +48,17 @@ export function TicketActions({ ticketId, estado, permisos }: TicketActionsProps
     <div className="flex flex-col items-start gap-2 md:items-end">
       <div className="flex flex-wrap items-center gap-3">
         {permisos.escalar && (
-          <Button variant="secondary" icon={TrendingUp} disabled={pendiente} onClick={() => ejecutar(escalarTicket)}>
+          <Button variant="secondary" icon={TrendingUp} disabled={pendiente} onClick={() => ejecutar(escalarTicket, "Ticket escalado a nivel 2")}>
             Escalar a nivel 2
           </Button>
         )}
         {siguiente && (
-          <Button variant={siguiente.variant} icon={siguiente.icon} disabled={pendiente} onClick={() => ejecutar(avanzarTicket)}>
+          <Button variant={siguiente.variant} icon={siguiente.icon} disabled={pendiente} onClick={() => ejecutar(avanzarTicket, AVISO[estado] ?? "Ticket actualizado")}>
             {siguiente.label}
           </Button>
         )}
         {permisos.cerrar && (
-          <Button icon={Lock} disabled={pendiente} onClick={() => ejecutar(cerrarTicket)}>
+          <Button icon={Lock} disabled={pendiente} onClick={() => ejecutar(cerrarTicket, "Ticket cerrado")}>
             Cerrar ticket
           </Button>
         )}
