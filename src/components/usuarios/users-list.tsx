@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition, type FormEvent } from "reac
 import { usePathname, useRouter } from "next/navigation";
 import { KeyRound, MoreHorizontal, Pencil, Search, UserCheck, UserX } from "lucide-react";
 import { cambiarEstadoUsuario, restablecerContrasena } from "@/app/(app)/usuarios/actions";
+import { toast } from "@/components/ui/toast";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -293,6 +294,7 @@ function EstadoDialog({ fila, onClose }: { fila: FilaUsuario; onClose: () => voi
     startTransition(async () => {
       const r = await cambiarEstadoUsuario(fila.id, activar);
       if (!r.ok) return setError(r.error ?? "No se pudo actualizar el usuario.");
+      toast.success(activar ? "Usuario activado" : "Usuario desactivado", fila.nombre);
       onClose();
       router.refresh();
     });
