@@ -2,14 +2,15 @@
 
 import {
   useId,
-  useRef,
   type HTMLInputTypeAttribute,
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
 } from "react";
-import { Calendar, ChevronDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { DatePicker } from "./date-picker";
+import { Select } from "./select";
 
 export type FieldType = "input" | "select" | "date" | "search";
 
@@ -55,7 +56,6 @@ export function Field(props: FieldProps) {
   } = props;
 
   const generatedId = useId();
-  const dateRef = useRef<HTMLInputElement>(null);
   const id = idProp ?? generatedId;
   const helperId = helper ? `${id}-helper` : undefined;
 
@@ -68,47 +68,32 @@ export function Field(props: FieldProps) {
   let control: ReactNode;
 
   if (type === "select") {
+    // Lista propia del sistema: el navegador no dibuja su desplegable.
     control = (
-      <>
-        <select
-          {...(nativeProps as NativeSelectProps)}
-          {...a11yProps}
-          className={cn(controlTextClasses, "cursor-pointer appearance-none")}
-        />
-        <ChevronDown
-          size={18}
-          className="pointer-events-none shrink-0 text-text-muted"
-          aria-hidden
-        />
-      </>
+      <Select
+        {...(nativeProps as NativeSelectProps)}
+        {...a11yProps}
+        className="flex-1"
+      />
     );
   } else {
     const { inputType = "text", ...inputProps } =
       nativeProps as NativeInputProps;
 
     if (type === "date") {
+      // Calendario propio del sistema (y hora, si el campo la incluye).
+      const { value, defaultValue, min, max, ...resto } = inputProps;
       control = (
-        <>
-          <input
-            {...inputProps}
-            {...a11yProps}
-            ref={dateRef}
-            type={inputType === "datetime-local" ? "datetime-local" : "date"}
-            className={cn(
-              controlTextClasses,
-              "[&::-webkit-calendar-picker-indicator]:hidden",
-            )}
-          />
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-label="Abrir calendario"
-            onClick={() => dateRef.current?.showPicker()}
-            className="shrink-0 cursor-pointer text-text-muted"
-          >
-            <Calendar size={18} aria-hidden />
-          </button>
-        </>
+        <DatePicker
+          {...resto}
+          {...a11yProps}
+          value={value === undefined ? undefined : String(value)}
+          defaultValue={defaultValue === undefined ? undefined : String(defaultValue)}
+          min={min === undefined ? undefined : String(min)}
+          max={max === undefined ? undefined : String(max)}
+          withTime={inputType === "datetime-local"}
+          className="flex-1"
+        />
       );
     } else if (type === "search") {
       control = (
@@ -150,7 +135,7 @@ export function Field(props: FieldProps) {
           "flex w-full items-center gap-2 overflow-hidden rounded-md border bg-bg-surface px-3.5 py-2.75",
           error
             ? "border-status-danger"
-            : "border-border-default focus-within:border-[1.5px] focus-within:border-brand-primary focus-within:shadow-focus",
+            : "border-border-default focus-within:border-[1.5px] focus-within:border-brand-primary focus-within:shadow-focus has-[[data-invalido]]:border-status-danger",
         )}
       >
         {control}
