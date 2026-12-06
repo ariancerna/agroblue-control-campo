@@ -1,26 +1,111 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Tokens de diseño de AgroBlue: los componentes usan solo estos valores. */
+@theme {
+  --color-*: initial;
+
+  /* Marca (arándano) */
+  --color-brand-primary: #3d4fd1;
+  --color-brand-primary-hover: #2f3eb0;
+  --color-brand-primary-strong: #1f2a80;
+  --color-brand-primary-soft: #eef0fd;
+
+  /* Acento (hoja) */
+  --color-accent-leaf: #22a06b;
+  --color-accent-leaf-strong: #167a50;
+  --color-accent-leaf-soft: #e6f6ee;
+
+  /* Estados */
+  --color-status-warning: #c77700;
+  --color-status-warning-soft: #fdf2de;
+  --color-status-danger: #d14343;
+  --color-status-danger-soft: #fceaea;
+  --color-status-info: #0e7fb8;
+  --color-status-info-soft: #e3f3fb;
+
+  /* Texto */
+  --color-text-primary: #111633;
+  --color-text-secondary: #565d7e;
+  --color-text-muted: #8b91ab;
+  --color-text-on-brand: #ffffff;
+
+  /* Bordes y fondos */
+  --color-border-strong: #cdd2e0;
+  --color-border-default: #e3e6ef;
+  --color-bg-canvas: #f4f6fb;
+  --color-bg-surface: #ffffff;
+
+  /* Barra lateral */
+  --color-sidebar-bg: #0f1535;
+  --color-sidebar-item-active: #1f2860;
+  --color-sidebar-border: #232a55;
+  --color-sidebar-text: #a9b0d3;
+
+  /* Radios */
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* Sombras */
+  --shadow-focus: 0 0 0 3px
+    color-mix(in srgb, var(--color-brand-primary) 15%, transparent);
+
+  /* Tipografía */
+  --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui,
+    sans-serif;
+
+  --text-display: 2.25rem;
+  --text-display--line-height: 2.75rem;
+  --text-display--font-weight: 800;
+
+  --text-h1: 1.625rem;
+  --text-h1--line-height: 2.125rem;
+  --text-h1--font-weight: 700;
+
+  --text-h2: 1.125rem;
+  --text-h2--line-height: 1.625rem;
+  --text-h2--font-weight: 700;
+
+  --text-h3: 0.9375rem;
+  --text-h3--line-height: 1.375rem;
+  --text-h3--font-weight: 600;
+
+  --text-body-semibold: 0.875rem;
+  --text-body-semibold--line-height: 1.375rem;
+  --text-body-semibold--font-weight: 600;
+
+  --text-body-medium: 0.875rem;
+  --text-body-medium--line-height: 1.375rem;
+  --text-body-medium--font-weight: 500;
+
+  --text-body-regular: 0.875rem;
+  --text-body-regular--line-height: 1.375rem;
+  --text-body-regular--font-weight: 400;
+
+  --text-small-medium: 0.8125rem;
+  --text-small-medium--line-height: 1.25rem;
+  --text-small-medium--font-weight: 500;
+
+  --text-small-regular: 0.8125rem;
+  --text-small-regular--line-height: 1.25rem;
+  --text-small-regular--font-weight: 400;
+
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 500;
+
+  --text-overline: 0.6875rem;
+  --text-overline--line-height: 1rem;
+  --text-overline--font-weight: 700;
+  --text-overline--letter-spacing: 0.08em;
+
+  --text-kpi: 1.875rem;
+  --text-kpi--line-height: 2.25rem;
+  --text-kpi--font-weight: 700;
+  --text-kpi--letter-spacing: -0.02em;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    @apply bg-bg-canvas font-sans text-body-regular text-text-primary;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }
