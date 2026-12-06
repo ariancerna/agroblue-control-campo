@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { escapeConsumido } from "./use-panel-flotante";
 
 type DialogProps = {
   open: boolean;
@@ -29,6 +30,10 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
     <dialog
       ref={ref}
       onClose={onClose}
+      onCancel={(e) => {
+        // El Escape que cierra una lista o un calendario no debe cerrar también el diálogo.
+        if (escapeConsumido()) e.preventDefault();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
