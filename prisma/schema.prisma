@@ -1,0 +1,487 @@
+// =====================================================================
+//  AGRO BLUE PERÚ S.A.C. · Sistema de Control de Atenciones e Insumos
+//  Modelo de datos (Prisma ORM v7+ · PostgreSQL en Supabase)
+//  Basado en el diseño de Figma (15 pantallas: desktop + móvil)
+// =====================================================================
+//  La URL de conexión NO va aquí: se define en prisma.config.ts
+//  (cambio introducido en Prisma ORM v7).
+// =====================================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------
+//  ENUMS
+// ---------------------------------------------------------------------
+
+/// Roles del sistema (pantalla 07 · Usuarios y permisos)
+enum Rol {
+  ADMINISTRADOR
+  JEFE_CAMPO
+  SUPERVISOR
+  ALMACEN
+  SOPORTE_TI
+}
+
+/// Estados de una atención (badges: Completado, Pendiente, En proceso, En revisión)
+enum EstadoAtencion {
+  BORRADOR
+  PENDIENTE
+  EN_PROCESO
+  EN_REVISION
+  COMPLETADA
+}
+
+/// Desde dónde se registró (web o app móvil del supervisor)
+enum OrigenRegistro {
+  WEB
+  MOVIL
+}
+
+enum UnidadMedida {
+  KG
+  L
+  UND
+  PARES
+}
+
+enum TipoMovimiento {
+  ENTRADA // ingreso por guía de proveedor
+  SALIDA  // consumo en campo vinculado a una atención
+  AJUSTE  // corrección de inventario
+}
+
+enum EstadoSolicitud {
+  PENDIENTE
+  APROBADA
+  ATENDIDA
+  RECHAZADA
+}
+
+/// Mesa de ayuda (ITIL): incidencia vs. solicitud de servicio
+enum TipoTicket {
+  INCIDENCIA
+  SOLICITUD
+}
+
+enum CategoriaTicket {
+  ACCESO
+  SINCRONIZACION
+  EQUIPO
+  REPORTES
+  USUARIOS
+  CATALOGO
+  RENDIMIENTO
+  OTRO
+}
+
+enum Prioridad {
+  BAJA
+  MEDIA
+  ALTA
+}
+
+/// Ciclo de vida de incidencias según ITIL (pantalla 10 · Detalle de ticket)
+enum EstadoTicket {
+  REGISTRADO
+  CLASIFICADO
+  EN_DIAGNOSTICO
+  RESUELTO
+  CERRADO
+}
+
+enum TipoComentario {
+  PUBLICO // visible para el solicitante
+  INTERNO // nota interna de Soporte TI
+  SISTEMA // evento automático (clasificación, asignación, SLA)
+}
+
+enum TipoNotificacion {
+  STOCK_BAJO
+  TICKET
+  ATENCION_PENDIENTE
+  RESPALDO
+  SISTEMA
+}
+
+// ---------------------------------------------------------------------
+//  USUARIOS Y ACCESOS
+// ---------------------------------------------------------------------
+
+model Usuario {
+  id           String    @id @default(uuid()) @db.Uuid
+  /// id del usuario en Supabase Auth (auth.users.id)
+  authId       String?   @unique @map("auth_id") @db.Uuid
+  nombres      String
+  apellidos    String
+  usuario      String    @unique // ej. "mtorres"
+  email        String    @unique
+  rol          Rol
+  activo       Boolean   @default(true)
+  ultimoAcceso DateTime? @map("ultimo_acceso")
+  /// Sector asignado (supervisores de campo)
+  sectorId     String?   @map("sector_id") @db.Uuid
+  sector       Sector?   @relation(fields: [sectorId], references: [id])
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  atencionesResponsable Atencion[]           @relation("AtencionResponsable")
+  atencionesRegistradas Atencion[]           @relation("AtencionRegistradaPor")
+  atencionesValidadas   Atencion[]           @relation("AtencionValidadaPor")
+  evidenciasSubidas     Evidencia[]
+  consumosEntregados    Consumo[]            @relation("ConsumoEntregadoPor")
+  consumosRegistrados   Consumo[]            @relation("ConsumoRegistradoPor")
+  movimientos           MovimientoStock[]
+  solicitudesCreadas    SolicitudReposicion[]
+  ticketsSolicitados    Ticket[]             @relation("TicketSolicitante")
+  ticketsAsignados      Ticket[]             @relation("TicketAsignado")
+  comentarios           TicketComentario[]
+  notificaciones        Notificacion[]
+  auditoria             Auditoria[]
+
+  @@map("usuarios")
+}
+
+/// Registro de accesos y cambios (trazabilidad · ISO/IEC 20000)
+model Auditoria {
+  id        String   @id @default(uuid()) @db.Uuid
+  usuarioId String?  @map("usuario_id") @db.Uuid
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
+  accion    String // LOGIN, CREAR, EDITAR, VALIDAR, ELIMINAR...
+  entidad   String // atencion, consumo, ticket, usuario...
+  entidadId String?  @map("entidad_id")
+  detalle   Json?
+  ip        String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([entidad, entidadId])
+  @@index([usuarioId, createdAt])
+  @@map("auditoria")
+}
+
+model Notificacion {
+  id        String           @id @default(uuid()) @db.Uuid
+  usuarioId String           @map("usuario_id") @db.Uuid
+  usuario   Usuario          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tipo      TipoNotificacion
+  titulo    String
+  mensaje   String
+  enlace    String?
+  leida     Boolean          @default(false)
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  @@index([usuarioId, leida])
+  @@map("notificaciones")
+}
+
+// ---------------------------------------------------------------------
+//  ESTRUCTURA DEL FUNDO
+// ---------------------------------------------------------------------
+
+model Fundo {
+  id        String   @id @default(uuid()) @db.Uuid
+  nombre    String // "Fundo Villa Alegre"
+  ubicacion String // "Virú, La Libertad"
+  sectores  Sector[]
+
+  @@map("fundos")
+}
+
+model Sector {
+  id       String    @id @default(uuid()) @db.Uuid
+  nombre   String // "Sector A"
+  fundoId  String    @map("fundo_id") @db.Uuid
+  fundo    Fundo     @relation(fields: [fundoId], references: [id])
+  lotes    Lote[]
+  usuarios Usuario[]
+
+  @@unique([fundoId, nombre])
+  @@map("sectores")
+}
+
+model Lote {
+  id         String     @id @default(uuid()) @db.Uuid
+  codigo     String // "Lote 03"
+  cultivo    String // "Arándano"
+  variedad   String? // "Biloxi"
+  areaHa     Decimal?   @map("area_ha") @db.Decimal(8, 2)
+  sectorId   String     @map("sector_id") @db.Uuid
+  sector     Sector     @relation(fields: [sectorId], references: [id])
+  atenciones Atencion[]
+
+  @@unique([sectorId, codigo])
+  @@map("lotes")
+}
+
+/// Operarios de campo (no necesariamente usuarios del sistema)
+model Trabajador {
+  id         String                @id @default(uuid()) @db.Uuid
+  codigo     String                @unique
+  nombres    String
+  apellidos  String
+  activo     Boolean               @default(true)
+  atenciones AtencionTrabajador[]
+
+  @@map("trabajadores")
+}
+
+// ---------------------------------------------------------------------
+//  ATENCIONES EN CAMPO
+// ---------------------------------------------------------------------
+
+/// Fertilización, Riego tecnificado, Control fitosanitario, Cosecha, Mantenimiento, Otro
+model TipoAtencion {
+  id         String     @id @default(uuid()) @db.Uuid
+  nombre     String     @unique
+  icono      String // nombre del ícono lucide: "leaf", "droplet", "shield"...
+  activo     Boolean    @default(true)
+  atenciones Atencion[]
+
+  @@map("tipos_atencion")
+}
+
+model Atencion {
+  id              String         @id @default(uuid()) @db.Uuid
+  codigo          String         @unique // "AT-1294"
+  fecha           DateTime       @db.Date
+  horaInicio      DateTime       @map("hora_inicio") @db.Time(0)
+  horaFin         DateTime?      @map("hora_fin") @db.Time(0)
+  tipoId          String         @map("tipo_id") @db.Uuid
+  tipo            TipoAtencion   @relation(fields: [tipoId], references: [id])
+  loteId          String         @map("lote_id") @db.Uuid
+  lote            Lote           @relation(fields: [loteId], references: [id])
+  responsableId   String         @map("responsable_id") @db.Uuid
+  responsable     Usuario        @relation("AtencionResponsable", fields: [responsableId], references: [id])
+  areaTrabajadaHa Decimal?       @map("area_trabajada_ha") @db.Decimal(8, 2)
+  descripcion     String
+  observaciones   String?
+  estado          EstadoAtencion @default(PENDIENTE)
+
+  // Trazabilidad
+  registradoPorId String    @map("registrado_por_id") @db.Uuid
+  registradoPor   Usuario   @relation("AtencionRegistradaPor", fields: [registradoPorId], references: [id])
+  validadoPorId   String?   @map("validado_por_id") @db.Uuid
+  validadoPor     Usuario?  @relation("AtencionValidadaPor", fields: [validadoPorId], references: [id])
+  validadoAt      DateTime? @map("validado_at")
+
+  // Modo sin conexión (app móvil)
+  origen         OrigenRegistro @default(WEB)
+  creadoOffline  Boolean        @default(false) @map("creado_offline")
+  /// id generado en el dispositivo para evitar duplicados al sincronizar
+  clienteId      String?        @unique @map("cliente_id")
+  sincronizadoAt DateTime?      @map("sincronizado_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  trabajadores AtencionTrabajador[]
+  evidencias   Evidencia[]
+  consumos     Consumo[]
+
+  @@index([fecha])
+  @@index([estado])
+  @@index([loteId, fecha])
+  @@map("atenciones")
+}
+
+model AtencionTrabajador {
+  atencionId   String     @map("atencion_id") @db.Uuid
+  atencion     Atencion   @relation(fields: [atencionId], references: [id], onDelete: Cascade)
+  trabajadorId String     @map("trabajador_id") @db.Uuid
+  trabajador   Trabajador @relation(fields: [trabajadorId], references: [id])
+
+  @@id([atencionId, trabajadorId])
+  @@map("atencion_trabajadores")
+}
+
+/// Fotos de evidencia (archivo en Supabase Storage, aquí solo la ruta)
+model Evidencia {
+  id            String   @id @default(uuid()) @db.Uuid
+  atencionId    String   @map("atencion_id") @db.Uuid
+  atencion      Atencion @relation(fields: [atencionId], references: [id], onDelete: Cascade)
+  storagePath   String   @map("storage_path") // ej. "evidencias/AT-1294/campo_lote03_0941.jpg"
+  nombreArchivo String   @map("nombre_archivo")
+  tamanoBytes   Int?     @map("tamano_bytes")
+  tomadaAt      DateTime? @map("tomada_at")
+  subidaPorId   String   @map("subida_por_id") @db.Uuid
+  subidaPor     Usuario  @relation(fields: [subidaPorId], references: [id])
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@map("evidencias")
+}
+
+// ---------------------------------------------------------------------
+//  INSUMOS Y STOCK
+// ---------------------------------------------------------------------
+
+model CategoriaInsumo {
+  id      String   @id @default(uuid()) @db.Uuid
+  nombre  String   @unique // Fertilizante, Fitosanitario, Riego, Acondicionador, EPP...
+  insumos Insumo[]
+
+  @@map("categorias_insumo")
+}
+
+model Insumo {
+  id          String          @id @default(uuid()) @db.Uuid
+  codigo      String          @unique // "INS-001"
+  nombre      String // "Urea agrícola 46% N"
+  categoriaId String          @map("categoria_id") @db.Uuid
+  categoria   CategoriaInsumo @relation(fields: [categoriaId], references: [id])
+  unidad      UnidadMedida
+  stockActual Decimal         @default(0) @map("stock_actual") @db.Decimal(12, 2)
+  stockMinimo Decimal         @default(0) @map("stock_minimo") @db.Decimal(12, 2)
+  capacidad   Decimal?        @db.Decimal(12, 2) // tope para la barra de stock
+  ubicacion   String? // "Almacén central · E-02"
+  activo      Boolean         @default(true)
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  detallesConsumo ConsumoDetalle[]
+  movimientos     MovimientoStock[]
+  solicitudes     SolicitudReposicion[]
+
+  @@map("insumos")
+}
+
+/// Registro de consumo (pantalla 04): una entrega vinculada a una atención
+model Consumo {
+  id              String   @id @default(uuid()) @db.Uuid
+  codigo          String   @unique // "IN-0882"
+  atencionId      String   @map("atencion_id") @db.Uuid
+  atencion        Atencion @relation(fields: [atencionId], references: [id])
+  fecha           DateTime @db.Date
+  entregadoPorId  String   @map("entregado_por_id") @db.Uuid
+  entregadoPor    Usuario  @relation("ConsumoEntregadoPor", fields: [entregadoPorId], references: [id])
+  registradoPorId String   @map("registrado_por_id") @db.Uuid
+  registradoPor   Usuario  @relation("ConsumoRegistradoPor", fields: [registradoPorId], references: [id])
+  observaciones   String?
+
+  origen         OrigenRegistro @default(WEB)
+  clienteId      String?        @unique @map("cliente_id")
+  sincronizadoAt DateTime?      @map("sincronizado_at")
+
+  createdAt DateTime         @default(now()) @map("created_at")
+  detalles  ConsumoDetalle[]
+
+  @@index([fecha])
+  @@map("consumos")
+}
+
+/// Cada línea de insumo dentro de un consumo
+model ConsumoDetalle {
+  id         String           @id @default(uuid()) @db.Uuid
+  consumoId  String           @map("consumo_id") @db.Uuid
+  consumo    Consumo          @relation(fields: [consumoId], references: [id], onDelete: Cascade)
+  insumoId   String           @map("insumo_id") @db.Uuid
+  insumo     Insumo           @relation(fields: [insumoId], references: [id])
+  cantidad   Decimal          @db.Decimal(12, 2)
+  movimiento MovimientoStock?
+
+  @@unique([consumoId, insumoId])
+  @@map("consumo_detalles")
+}
+
+/// Kardex: toda entrada/salida/ajuste de stock (pantalla 08 · Movimientos recientes)
+model MovimientoStock {
+  id               String          @id @default(uuid()) @db.Uuid
+  insumoId         String          @map("insumo_id") @db.Uuid
+  insumo           Insumo          @relation(fields: [insumoId], references: [id])
+  tipo             TipoMovimiento
+  cantidad         Decimal         @db.Decimal(12, 2) // positiva; el tipo define el signo
+  stockResultante  Decimal         @map("stock_resultante") @db.Decimal(12, 2)
+  referencia       String? // "Guía GR-0081" o "AT-1294"
+  consumoDetalleId String?         @unique @map("consumo_detalle_id") @db.Uuid
+  consumoDetalle   ConsumoDetalle? @relation(fields: [consumoDetalleId], references: [id])
+  usuarioId        String          @map("usuario_id") @db.Uuid
+  usuario          Usuario         @relation(fields: [usuarioId], references: [id])
+  fecha            DateTime        @default(now())
+
+  @@index([insumoId, fecha])
+  @@map("movimientos_stock")
+}
+
+/// Se crea automáticamente cuando un insumo queda por debajo del mínimo
+model SolicitudReposicion {
+  id                String          @id @default(uuid()) @db.Uuid
+  insumoId          String          @map("insumo_id") @db.Uuid
+  insumo            Insumo          @relation(fields: [insumoId], references: [id])
+  cantidadSugerida  Decimal         @map("cantidad_sugerida") @db.Decimal(12, 2)
+  estado            EstadoSolicitud @default(PENDIENTE)
+  creadaPorId       String?         @map("creada_por_id") @db.Uuid // null = automática
+  creadaPor         Usuario?        @relation(fields: [creadaPorId], references: [id])
+  createdAt         DateTime        @default(now()) @map("created_at")
+  atendidaAt        DateTime?       @map("atendida_at")
+
+  @@index([estado])
+  @@map("solicitudes_reposicion")
+}
+
+// ---------------------------------------------------------------------
+//  MESA DE AYUDA TI (ITIL · Operación del servicio)
+// ---------------------------------------------------------------------
+
+/// Política de SLA por prioridad (Alta 4 h · Media 8 h · Baja 24 h)
+model PoliticaSla {
+  id               String    @id @default(uuid()) @db.Uuid
+  prioridad        Prioridad @unique
+  horasResolucion  Int       @map("horas_resolucion")
+  descripcion      String // "Impide registrar en campo"
+
+  @@map("politicas_sla")
+}
+
+model Ticket {
+  id             String          @id @default(uuid()) @db.Uuid
+  codigo         String          @unique // "#T-0142"
+  asunto         String
+  descripcion    String
+  tipo           TipoTicket
+  categoria      CategoriaTicket
+  prioridad      Prioridad
+  impacto        Prioridad? // Alto / Medio / Bajo
+  estado         EstadoTicket    @default(REGISTRADO)
+  equipoAfectado String?         @map("equipo_afectado") // "Tablet TAB-B02"
+  ubicacion      String?
+  canal          String          @default("Sistema web")
+  nivelSoporte   Int             @default(1) @map("nivel_soporte") // escalamiento N1 / N2
+
+  solicitanteId String   @map("solicitante_id") @db.Uuid
+  solicitante   Usuario  @relation("TicketSolicitante", fields: [solicitanteId], references: [id])
+  asignadoId    String?  @map("asignado_id") @db.Uuid
+  asignado      Usuario? @relation("TicketAsignado", fields: [asignadoId], references: [id])
+
+  slaVenceAt    DateTime  @map("sla_vence_at")
+  clasificadoAt DateTime? @map("clasificado_at")
+  resueltoAt    DateTime? @map("resuelto_at")
+  cerradoAt     DateTime? @map("cerrado_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  comentarios TicketComentario[]
+
+  @@index([estado, prioridad])
+  @@index([asignadoId])
+  @@map("tickets")
+}
+
+model TicketComentario {
+  id         String         @id @default(uuid()) @db.Uuid
+  ticketId   String         @map("ticket_id") @db.Uuid
+  ticket     Ticket         @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  autorId    String?        @map("autor_id") @db.Uuid // null = sistema
+  autor      Usuario?       @relation(fields: [autorId], references: [id])
+  tipo       TipoComentario @default(PUBLICO)
+  contenido  String
+  adjuntoUrl String?        @map("adjunto_url")
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  @@index([ticketId, createdAt])
+  @@map("ticket_comentarios")
+}
