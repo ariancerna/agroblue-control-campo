@@ -33,6 +33,7 @@
   --color-border-strong: #cdd2e0;
   --color-border-default: #e3e6ef;
   --color-bg-canvas: #f4f6fb;
+  --color-bg-subtle: #f8f9fc;
   --color-bg-surface: #ffffff;
 
   /* Barra lateral */
@@ -41,6 +42,15 @@
   --color-sidebar-border: #232a55;
   --color-sidebar-text: #a9b0d3;
 
+  /* Panel de marca del inicio de sesión (degradado) */
+  --color-brand-night: #0f1436;
+  --color-brand-dusk: #1a2461;
+  --color-brand-lagoon: #174d52;
+
+  /* Encabezado de la app móvil (degradado) */
+  --color-hero-from: #0f1436;
+  --color-hero-to: #1f2b73;
+
   /* Radios */
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -48,6 +58,14 @@
   /* Sombras */
   --shadow-focus: 0 0 0 3px
     color-mix(in srgb, var(--color-brand-primary) 15%, transparent);
+  --shadow-xs: 0 1px 2px 0
+    color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  --shadow-elevated: 0 16px 40px -8px
+    color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+  --shadow-card: 0 8px 24px -4px color-mix(in srgb, var(--color-text-primary) 5%, transparent),
+    0 1px 3px 0 color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  --shadow-fab: 0 8px 16px -4px color-mix(in srgb, var(--color-brand-primary) 35%, transparent);
+  --shadow-success: 0 10px 24px 0 color-mix(in srgb, var(--color-accent-leaf) 35%, transparent);
 
   /* Tipografía */
   --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui,
@@ -60,10 +78,12 @@
   --text-h1: 1.625rem;
   --text-h1--line-height: 2.125rem;
   --text-h1--font-weight: 700;
+  --text-h1--letter-spacing: -0.015em;
 
   --text-h2: 1.125rem;
   --text-h2--line-height: 1.625rem;
   --text-h2--font-weight: 700;
+  --text-h2--letter-spacing: -0.01em;
 
   --text-h3: 0.9375rem;
   --text-h3--line-height: 1.375rem;

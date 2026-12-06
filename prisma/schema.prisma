@@ -1,7 +1,7 @@
 // =====================================================================
 //  AGRO BLUE PERÚ S.A.C. · Sistema de Control de Atenciones e Insumos
 //  Modelo de datos (Prisma ORM v7+ · PostgreSQL en Supabase)
-//  Basado en el diseño de Figma (15 pantallas: desktop + móvil)
+//  Basado en el diseño del sistema (15 pantallas: desktop + móvil)
 // =====================================================================
 //  La URL de conexión NO va aquí: se define en prisma.config.ts
 //  (cambio introducido en Prisma ORM v7).
