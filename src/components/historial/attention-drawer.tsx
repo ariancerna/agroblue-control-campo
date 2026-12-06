@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Calendar, Clock, Download, Leaf, MapPin, Package, SquarePen, User, Users, X, type LucideIcon } from "lucide-react";
 import { validarAtencion } from "@/app/(app)/historial/actions";
+import { toast } from "@/components/ui/toast";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -56,8 +57,9 @@ export function AttentionDrawer({ detalle, cerrarHref }: { detalle: DetalleAtenc
     setError(null);
     iniciarValidacion(async () => {
       const r = await validarAtencion(detalle.id);
-      if (!r.ok) setError(r.error ?? "No se pudo validar.");
-      else router.refresh();
+      if (!r.ok) return setError(r.error ?? "No se pudo validar.");
+      toast.success("Atención validada", `${detalle.codigo} quedó registrada como validada.`);
+      router.refresh();
     });
   }
 
@@ -223,9 +225,18 @@ export function AttentionDrawer({ detalle, cerrarHref }: { detalle: DetalleAtenc
               Editar atención
             </ButtonLink>
           ) : (
-            <Button icon={SquarePen} className="min-w-px flex-1 opacity-50" disabled title="Las atenciones validadas no se editan">
-              Editar atención
-            </Button>
+            <span className="group relative flex min-w-px flex-1">
+              <Button icon={SquarePen} className="w-full opacity-50" disabled aria-describedby="aviso-no-editable">
+                Editar atención
+              </Button>
+              <span
+                id="aviso-no-editable"
+                role="tooltip"
+                className="pointer-events-none absolute right-0 bottom-full mb-2 rounded-[8px] bg-sidebar-bg px-2.5 py-1.5 text-caption whitespace-nowrap text-text-on-brand opacity-0 shadow-elevated transition-opacity group-hover:opacity-100"
+              >
+                Las atenciones validadas no se editan
+              </span>
+            </span>
           )}
         </footer>
       </aside>
