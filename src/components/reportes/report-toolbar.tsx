@@ -1,9 +1,11 @@
 "use client";
 
-import { useTransition, type ReactNode } from "react";
+import { useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Calendar, ChevronDown, ClipboardList, MapPin, type LucideIcon } from "lucide-react";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Segmented } from "@/components/ui/segmented";
+import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
 import { PERIODOS, urlReporte, type FiltrosReporte, type Periodo } from "@/lib/reportes-url";
 
@@ -16,19 +18,19 @@ type ReportToolbarProps = {
   hoy: string;
 };
 
-/** Botón de filtro con un select nativo encima (accesible y con el selector del sistema en móvil). */
-function FilterPill({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
+/** Aspecto de los botones de filtro (píldora con ícono, valor y flecha). */
+const pill =
+  "flex shrink-0 cursor-pointer items-center gap-2 rounded-md border border-border-default bg-bg-surface px-3.5 py-[9px] text-left outline-none focus-visible:shadow-focus aria-expanded:shadow-focus";
+
+function PillContent({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
   return (
-    <div className="relative flex shrink-0 items-center gap-2 overflow-hidden rounded-md border border-border-default bg-bg-surface px-3.5 py-[9px] focus-within:shadow-focus">
+    <>
       <Icon size={16} className="shrink-0 text-text-secondary" aria-hidden />
       <span className="whitespace-nowrap text-small-medium text-text-primary">{label}</span>
       <ChevronDown size={14} className="shrink-0 text-text-secondary" aria-hidden />
-      {children}
-    </div>
+    </>
   );
 }
-
-const overlay = "absolute inset-0 size-full cursor-pointer opacity-0";
 
 export function ReportToolbar({ filtros, etiquetaPeriodo, opcionesPeriodo, sectores, tipos, hoy }: ReportToolbarProps) {
   const router = useRouter();
@@ -49,54 +51,67 @@ export function ReportToolbar({ filtros, etiquetaPeriodo, opcionesPeriodo, secto
       />
       <div className="hidden h-px min-w-px flex-1 lg:block" />
 
-      <FilterPill icon={Calendar} label={etiquetaPeriodo}>
-        {filtros.periodo === "diario" ? (
-          <input
-            type="date"
-            aria-label="Día del reporte"
-            className={overlay}
-            value={filtros.ref}
-            max={hoy}
-            onClick={(e) => e.currentTarget.showPicker?.()}
-            onChange={(e) => e.target.value && ir({ ref: e.target.value })}
-          />
-        ) : (
-          <select
-            aria-label={filtros.periodo === "mensual" ? "Mes del reporte" : "Semana del reporte"}
-            className={overlay}
-            value={filtros.ref}
-            onChange={(e) => ir({ ref: e.target.value })}
-          >
-            {opcionesPeriodo.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        )}
-      </FilterPill>
-
-      <FilterPill icon={MapPin} label={filtros.sector || "Todos los sectores"}>
-        <select aria-label="Sector" className={overlay} value={filtros.sector} onChange={(e) => ir({ sector: e.target.value })}>
-          <option value="">Todos los sectores</option>
-          {sectores.map((s) => (
-            <option key={s} value={s}>
-              {s}
+      {filtros.periodo === "diario" ? (
+        <DatePicker
+          aria-label="Día del reporte"
+          value={filtros.ref}
+          max={hoy}
+          onChange={(e) => e.target.value && ir({ ref: e.target.value })}
+          className="shrink-0"
+          triggerClassName={pill}
+          renderValue={() => <PillContent icon={Calendar} label={etiquetaPeriodo} />}
+        />
+      ) : (
+        <Select
+          aria-label={filtros.periodo === "mensual" ? "Mes del reporte" : "Semana del reporte"}
+          value={filtros.ref}
+          onChange={(e) => ir({ ref: e.target.value })}
+          menuMinWidth={220}
+          className="shrink-0"
+          triggerClassName={pill}
+          renderValue={() => <PillContent icon={Calendar} label={etiquetaPeriodo} />}
+        >
+          {opcionesPeriodo.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
             </option>
           ))}
-        </select>
-      </FilterPill>
+        </Select>
+      )}
 
-      <FilterPill icon={ClipboardList} label={filtros.tipo || "Todos los tipos"}>
-        <select aria-label="Tipo de atención" className={overlay} value={filtros.tipo} onChange={(e) => ir({ tipo: e.target.value })}>
-          <option value="">Todos los tipos</option>
-          {tipos.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
-      </FilterPill>
+      <Select
+        aria-label="Sector"
+        value={filtros.sector}
+        onChange={(e) => ir({ sector: e.target.value })}
+        menuMinWidth={200}
+        className="shrink-0"
+        triggerClassName={pill}
+        renderValue={(etiqueta) => <PillContent icon={MapPin} label={etiqueta} />}
+      >
+        <option value="">Todos los sectores</option>
+        {sectores.map((s) => (
+          <option key={s} value={s}>
+            {s}
+          </option>
+        ))}
+      </Select>
+
+      <Select
+        aria-label="Tipo de atención"
+        value={filtros.tipo}
+        onChange={(e) => ir({ tipo: e.target.value })}
+        menuMinWidth={220}
+        className="shrink-0"
+        triggerClassName={pill}
+        renderValue={(etiqueta) => <PillContent icon={ClipboardList} label={etiqueta} />}
+      >
+        <option value="">Todos los tipos</option>
+        {tipos.map((t) => (
+          <option key={t} value={t}>
+            {t}
+          </option>
+        ))}
+      </Select>
     </div>
   );
 }
