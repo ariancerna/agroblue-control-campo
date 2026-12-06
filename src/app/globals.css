@@ -128,4 +128,34 @@
   body {
     @apply bg-bg-canvas font-sans text-body-regular text-text-primary;
   }
+
+  /* Controles con el estilo del sistema, sin el aspecto del navegador. */
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+
+  input[type="number"] {
+    appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+
+  /* Autocompletado: conserva el fondo y el color del campo. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--color-text-primary);
+    caret-color: var(--color-text-primary);
+    box-shadow: 0 0 0 1000px var(--color-bg-surface) inset;
+    transition: background-color 9999s ease-out;
+  }
+
+  ::selection {
+    background-color: var(--color-brand-primary-soft);
+    color: var(--color-brand-primary-strong);
+  }
 }
