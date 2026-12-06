@@ -16,6 +16,7 @@ import {
 import { cambiarEstadoSolicitud, registrarIngreso, solicitarReposicion } from "@/app/(app)/stock/actions";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
@@ -35,6 +36,13 @@ const ESTADO_SOLICITUD: Record<Solicitud["estado"], { label: string; tone: Badge
   APROBADA: { label: "Aprobada", tone: "info" },
   ATENDIDA: { label: "Atendida", tone: "success" },
   RECHAZADA: { label: "Rechazada", tone: "neutral" },
+};
+
+const MENSAJE_SOLICITUD: Record<Solicitud["estado"], string> = {
+  PENDIENTE: "Solicitud reabierta",
+  APROBADA: "Solicitud aprobada",
+  ATENDIDA: "Solicitud marcada como atendida",
+  RECHAZADA: "Solicitud rechazada",
 };
 
 const num = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -102,7 +110,6 @@ export function StockScreen({ datos, filtros, solicitudes, kardex, puedeEditar, 
   const [modal, setModal] = useState<"ingreso" | "reposicion" | "solicitudes" | "kardex" | null>(
     abrirSolicitudes ? "solicitudes" : null,
   );
-  const [aviso, setAviso] = useState<string | null>(null);
 
   const navegar = (cambios: Partial<FiltrosStock>) => {
     const f = { ...filtros, ...cambios };
@@ -141,12 +148,6 @@ export function StockScreen({ datos, filtros, solicitudes, kardex, puedeEditar, 
           )
         }
       />
-
-      {aviso && (
-        <p role="status" className="text-small-medium text-accent-leaf-strong">
-          {aviso}
-        </p>
-      )}
 
       {datos.bajoMinimo > 0 && (
         <div className="flex w-full flex-wrap items-center gap-3.5 rounded-lg border border-status-warning/30 bg-status-warning-soft px-5 py-3.5 sm:flex-nowrap">
@@ -307,7 +308,7 @@ export function StockScreen({ datos, filtros, solicitudes, kardex, puedeEditar, 
         insumos={datos.opcionesInsumo}
         onListo={(m) => {
           setModal(null);
-          setAviso(m);
+          toast.success("Ingreso registrado", m.replace(/^Ingreso registrado: /, ""));
           router.refresh();
         }}
       />
@@ -318,7 +319,7 @@ export function StockScreen({ datos, filtros, solicitudes, kardex, puedeEditar, 
         insumos={datos.opcionesInsumo}
         onListo={(m) => {
           setModal(null);
-          setAviso(m);
+          toast.success("Solicitud enviada", m);
           router.refresh();
         }}
       />
@@ -464,8 +465,9 @@ function ListaSolicitudes({
   const cambiar = (id: string, estado: Solicitud["estado"]) =>
     iniciar(async () => {
       const r = await cambiarEstadoSolicitud(id, estado);
-      if (!r.ok) setError(r.error ?? "No se pudo actualizar.");
-      else onCambio();
+      if (!r.ok) return setError(r.error ?? "No se pudo actualizar.");
+      toast.success(MENSAJE_SOLICITUD[estado]);
+      onCambio();
     });
 
   if (solicitudes.length === 0) return <p className="text-small-regular text-text-muted">No hay solicitudes registradas.</p>;

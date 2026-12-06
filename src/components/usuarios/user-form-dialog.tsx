@@ -4,6 +4,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { crearUsuario, editarUsuario } from "@/app/(app)/usuarios/actions";
+import { toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
@@ -65,6 +66,8 @@ function Formulario({ open, onClose, sectores, roles, usuario }: UserFormDialogP
     startTransition(async () => {
       const r = usuario ? await editarUsuario(usuario.id, datos) : await crearUsuario({ ...datos, password });
       if (!r.ok) return setError(r.error ?? "No se pudo guardar el usuario.");
+      if (usuario) toast.success("Cambios guardados", `${datos.nombres} ${datos.apellidos}`);
+      else toast.success("Usuario creado", `${datos.usuario} ya puede ingresar con su contraseña temporal.`);
       onClose();
       router.refresh();
     });

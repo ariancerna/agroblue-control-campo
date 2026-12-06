@@ -4,10 +4,12 @@ import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, ClipboardList, History, Package, Plus, SquarePen, TriangleAlert, X } from "lucide-react";
 import { guardarConsumo } from "@/app/(app)/insumos/actions";
+import { toast } from "@/components/ui/toast";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
 import { PageHeader } from "@/components/ui/page-header";
 import { SummaryList } from "@/components/ui/summary-list";
 import { cn } from "@/lib/cn";
@@ -176,6 +178,7 @@ export function ConsumptionForm({ insumos, atencionInicial, atenciones, almacene
         setCampos(resultado.campos ?? {});
         return;
       }
+      toast.success(`Consumo ${resultado.codigo} registrado`, `Vinculado a ${resultado.atencion}. El stock se actualizó.`);
       router.push(`/historial?atencion=${resultado.atencion}&consumo=${encodeURIComponent(resultado.codigo)}`);
     });
   }
@@ -301,29 +304,29 @@ export function ConsumptionForm({ insumos, atencionInicial, atenciones, almacene
                           <Package size={16} aria-hidden />
                         </span>
                         <div className="flex min-w-0 flex-1 flex-col">
-                          <div className="relative flex min-w-0 items-center">
-                            <select
-                              aria-label="Insumo"
-                              required
-                              value={linea.insumoId}
-                              onChange={(e) => updateLinea(linea.key, { insumoId: e.target.value })}
-                              className="w-full min-w-0 cursor-pointer appearance-none truncate bg-transparent pr-5 text-small-medium text-text-primary outline-none"
-                            >
-                              <option value="" disabled>
-                                Selecciona un insumo
+                          <Select
+                            aria-label="Insumo"
+                            required
+                            value={linea.insumoId}
+                            onChange={(e) => updateLinea(linea.key, { insumoId: e.target.value })}
+                            menuMinWidth={260}
+                            triggerClassName="flex w-full min-w-0 cursor-pointer items-center gap-1 bg-transparent text-left text-small-medium text-text-primary outline-none"
+                            renderValue={(etiqueta) => (
+                              <>
+                                <span className="min-w-0 flex-1 truncate">{etiqueta}</span>
+                                <ChevronDown size={14} className="shrink-0 text-text-muted" aria-hidden />
+                              </>
+                            )}
+                          >
+                            <option value="" disabled>
+                              Selecciona un insumo
+                            </option>
+                            {insumos.map((i) => (
+                              <option key={i.id} value={i.id} disabled={i.id !== linea.insumoId && usados.has(i.id)}>
+                                {i.nombre}
                               </option>
-                              {insumos.map((i) => (
-                                <option key={i.id} value={i.id} disabled={i.id !== linea.insumoId && usados.has(i.id)}>
-                                  {i.nombre}
-                                </option>
-                              ))}
-                            </select>
-                            <ChevronDown
-                              size={14}
-                              className="pointer-events-none absolute right-0 text-text-muted"
-                              aria-hidden
-                            />
-                          </div>
+                            ))}
+                          </Select>
                           <span className="truncate text-caption text-text-muted">{insumo?.categoria ?? "—"}</span>
                         </div>
                       </div>
@@ -339,22 +342,21 @@ export function ConsumptionForm({ insumos, atencionInicial, atenciones, almacene
                         onChange={(e) => updateLinea(linea.key, { cantidad: e.target.value })}
                         className={cn(inputClasses, "w-[110px] shrink-0")}
                       />
-                      <div className="relative w-[120px] shrink-0">
-                        <select
-                          aria-label={`Unidad de ${insumo?.nombre ?? "insumo"}`}
-                          value={insumo?.unidad ?? ""}
-                          disabled={!insumo}
-                          onChange={() => {}}
-                          className={cn(inputClasses, "w-full cursor-pointer appearance-none pr-7")}
-                        >
-                          {insumo ? <option value={insumo.unidad}>{NOMBRE_UNIDAD[insumo.unidad]}</option> : <option value="">—</option>}
-                        </select>
-                        <ChevronDown
-                          size={14}
-                          className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-text-muted"
-                          aria-hidden
-                        />
-                      </div>
+                      <Select
+                        aria-label={`Unidad de ${insumo?.nombre ?? "insumo"}`}
+                        value={insumo?.unidad ?? ""}
+                        disabled={!insumo}
+                        className="w-[120px] shrink-0"
+                        triggerClassName={cn(inputClasses, "flex w-full cursor-pointer items-center gap-1 text-left disabled:cursor-not-allowed")}
+                        renderValue={(etiqueta) => (
+                          <>
+                            <span className="min-w-0 flex-1 truncate">{etiqueta}</span>
+                            <ChevronDown size={14} className="shrink-0 text-text-muted" aria-hidden />
+                          </>
+                        )}
+                      >
+                        {insumo ? <option value={insumo.unidad}>{NOMBRE_UNIDAD[insumo.unidad]}</option> : <option value="">—</option>}
+                      </Select>
                       <div className="w-[170px] shrink-0">
                         {insumo ? <StockStatus insumo={insumo} /> : <span className="text-small-regular text-text-muted">—</span>}
                       </div>

@@ -4,6 +4,7 @@ import { useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Lock, MessageCircle, Paperclip, X } from "lucide-react";
 import { confirmarAdjunto, responderTicket } from "@/app/(app)/mesa-de-ayuda/actions";
+import { toast } from "@/components/ui/toast";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,7 @@ export function TicketActivity({ ticketId, comentarios, puedeComentar, agente, d
       if (archivo && r.subida && r.comentarioId && (await subirArchivo(r.subida, archivo))) {
         await confirmarAdjunto(r.comentarioId, r.subida.path);
       }
+      toast.success(interno ? "Nota interna agregada" : "Respuesta enviada");
       setTexto("");
       setArchivo(null);
       setInterno(false);

@@ -4,6 +4,7 @@ import { useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, LifeBuoy, X } from "lucide-react";
 import { confirmarAdjunto, nuevoTicket } from "@/app/(app)/mesa-de-ayuda/actions";
+import { toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import type { CategoriaTicket, Prioridad, TipoTicket } from "@/generated/prisma/enums";
@@ -56,6 +57,7 @@ export function NewTicketForm() {
       if (archivo && r.subida && r.comentarioId && (await subirArchivo(r.subida, archivo))) {
         await confirmarAdjunto(r.comentarioId, r.subida.path);
       }
+      toast.success(`Ticket ${r.codigo} registrado`, "Soporte TI fue notificado.");
       router.push(`/mesa-de-ayuda/${codigoEnRuta(r.codigo)}`);
     });
   };
