@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { ChevronDown, Leaf, LogOut, RefreshCw } from "lucide-react";
+import { ChevronDown, LogOut, RefreshCw } from "lucide-react";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { cerrarSesion } from "@/app/login/actions";
 import { NavItem } from "@/components/ui/nav-item";
 import { navigation } from "@/lib/navigation";
@@ -26,14 +27,9 @@ export function Sidebar({ allowedHrefs, counts = {}, lastSyncLabel }: SidebarPro
 
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-5 overflow-y-auto bg-sidebar-bg px-4 pt-5 pb-4 lg:flex print:!hidden">
-      <div className="flex items-center gap-2.5 pl-2">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-linear-135 from-brand-primary to-accent-leaf to-50% text-text-on-brand">
-          <Leaf size={20} aria-hidden />
-        </span>
-        <div className="flex flex-col whitespace-nowrap">
-          <span className="text-h3 text-text-on-brand">Agro Blue</span>
-          <span className="text-caption text-sidebar-text">Control de campo</span>
-        </div>
+      <div className="flex flex-col items-start gap-1.5 pl-2">
+        <BrandLogo variant="blanco" className="w-[148px]" priority />
+        <span className="text-caption whitespace-nowrap text-sidebar-text">Control de campo</span>
       </div>
 
       <div className="flex w-full items-center gap-2.5 rounded-[12px] border border-sidebar-border bg-sidebar-item-active px-3 py-2.5 text-left">

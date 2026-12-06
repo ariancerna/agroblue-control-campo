@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Leaf } from "lucide-react";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { cn } from "@/lib/cn";
 import { obtenerResumenDelDia } from "@/lib/data/resumen";
 
@@ -34,14 +34,9 @@ export function BrandPanel() {
         className="pointer-events-none absolute top-[-120px] left-[380px] size-[420px] rounded-full bg-brand-primary/35 blur-[60px]"
       />
 
-      <div className="relative flex items-center gap-3">
-        <div className="flex size-11 items-center justify-center rounded-[12px] bg-linear-135 from-brand-primary to-accent-leaf to-50%">
-          <Leaf size={24} className="text-text-on-brand" aria-hidden />
-        </div>
-        <div className="flex flex-col whitespace-nowrap">
-          <p className="text-h2 text-text-on-brand">Agro Blue</p>
-          <p className="text-caption text-sidebar-text">Control de Atenciones e Insumos</p>
-        </div>
+      <div className="relative flex flex-col items-start gap-2">
+        <BrandLogo variant="blanco" className="w-[200px]" priority />
+        <p className="text-caption whitespace-nowrap text-sidebar-text">Control de Atenciones e Insumos</p>
       </div>
 
       <div className="min-h-px flex-1" />
