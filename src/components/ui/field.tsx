@@ -18,6 +18,8 @@ type FieldBaseProps = {
   helper?: string;
   error?: boolean;
   className?: string;
+  /** Elemento al final del control (por ejemplo, el botón para mostrar la contraseña). */
+  trailing?: ReactNode;
 };
 
 type NativeInputProps = Omit<
@@ -46,6 +48,7 @@ export function Field(props: FieldProps) {
     helper,
     error = false,
     className,
+    trailing,
     type = "input",
     id: idProp,
     ...nativeProps
@@ -90,7 +93,7 @@ export function Field(props: FieldProps) {
             {...inputProps}
             {...a11yProps}
             ref={dateRef}
-            type="date"
+            type={inputType === "datetime-local" ? "datetime-local" : "date"}
             className={cn(
               controlTextClasses,
               "[&::-webkit-calendar-picker-indicator]:hidden",
@@ -151,6 +154,7 @@ export function Field(props: FieldProps) {
         )}
       >
         {control}
+        {trailing}
       </div>
 
       {helper && (

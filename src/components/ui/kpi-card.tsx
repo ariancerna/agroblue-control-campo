@@ -1,5 +1,6 @@
-import { TrendingUp, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { TrendChip, type Trend } from "./trend-chip";
 
 export type KpiTone = "brand" | "leaf" | "warning" | "info";
 
@@ -9,6 +10,7 @@ type KpiCardProps = {
   icon: LucideIcon;
   tone?: KpiTone;
   delta?: string;
+  trend?: Trend;
   caption?: string;
   className?: string;
 };
@@ -26,6 +28,7 @@ export function KpiCard({
   icon: Icon,
   tone = "brand",
   delta,
+  trend,
   caption,
   className,
 }: KpiCardProps) {
@@ -54,12 +57,7 @@ export function KpiCard({
 
       {(delta || caption) && (
         <div className="flex items-center gap-2">
-          {delta && (
-            <span className="inline-flex items-center gap-1 rounded-[6px] bg-accent-leaf-soft px-1.5 py-0.5 text-caption text-accent-leaf-strong">
-              <TrendingUp size={14} aria-hidden />
-              {delta}
-            </span>
-          )}
+          {delta && <TrendChip trend={trend}>{delta}</TrendChip>}
           {caption && (
             <span className="whitespace-nowrap text-caption text-text-muted">
               {caption}
