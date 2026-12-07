@@ -58,7 +58,7 @@ export function OfflineBanner({ usuarioId }: { usuarioId: string }) {
         aria-label={envios.length ? `${titulo}. ${detalle}. Ver registros pendientes` : undefined}
         className="flex w-full items-center gap-2.5 rounded-[12px] border border-status-warning/40 bg-status-warning/18 px-3.5 py-2.5 text-left outline-none enabled:cursor-pointer focus-visible:shadow-focus"
       >
-        <Icono size={18} className="shrink-0 text-status-warning-soft" aria-hidden />
+        <Icono size={18} className="shrink-0 text-status-warning-soft dark:text-status-warning" aria-hidden />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-small-medium text-text-on-brand">{titulo}</span>
           <span className="truncate text-caption text-sidebar-text">{detalle}</span>
