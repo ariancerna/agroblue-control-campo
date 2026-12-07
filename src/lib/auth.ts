@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { urlFotoPerfil } from "@/lib/perfil";
 import { nivelDeAcceso, type Modulo, type NivelAcceso } from "@/lib/permisos";
 import { ROL_INFO } from "@/lib/roles";
+import { MARCA_CAMBIO_CONTRASENA } from "@/lib/seguridad/contrasenas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type UsuarioSesion = {
@@ -21,6 +22,8 @@ export type UsuarioSesion = {
   sectorId: string | null;
   /** Foto de perfil, o null para mostrar las iniciales. */
   fotoUrl: string | null;
+  /** Cuenta nueva o con contraseña restablecida: debe crear su contraseña antes de usar el sistema. */
+  debeCambiarContrasena: boolean;
 };
 
 /** Usuario de la sesión actual (una sola consulta por petición), o null si no hay sesión válida. */
@@ -29,6 +32,7 @@ export const obtenerUsuarioActual = cache(async (): Promise<UsuarioSesion | null
   const { data } = await supabase.auth.getClaims();
   const authId = data?.claims?.sub;
   if (!authId) return null;
+  const debeCambiarContrasena = data.claims.app_metadata?.[MARCA_CAMBIO_CONTRASENA] === true;
 
   const usuario = await db.usuario.findUnique({ where: { authId } });
   if (!usuario || !usuario.activo) return null;
@@ -44,6 +48,7 @@ export const obtenerUsuarioActual = cache(async (): Promise<UsuarioSesion | null
     rolNombre: ROL_INFO[usuario.rol].corto,
     sectorId: usuario.sectorId,
     fotoUrl: urlFotoPerfil(usuario),
+    debeCambiarContrasena,
   };
 });
 
@@ -53,6 +58,7 @@ export async function requerirUsuario(): Promise<UsuarioSesion> {
   await connection();
   const usuario = await obtenerUsuarioActual();
   if (!usuario) redirect("/salir");
+  if (usuario.debeCambiarContrasena) redirect("/cambiar-contrasena");
   return usuario;
 }
 
@@ -74,6 +80,7 @@ export async function requerirPermiso(
 export async function validarPermiso(modulo: Modulo, nivel: Exclude<NivelAcceso, null> = "edita") {
   const usuario = await obtenerUsuarioActual();
   if (!usuario) return { ok: false as const, error: "Tu sesión expiró. Vuelve a iniciar sesión." };
+  if (usuario.debeCambiarContrasena) return { ok: false as const, error: "Primero crea tu nueva contraseña." };
   const acceso = nivelDeAcceso(usuario.rol, modulo);
   if (!acceso || (nivel === "edita" && acceso !== "edita")) {
     return { ok: false as const, error: "Tu perfil no tiene permiso para esta acción." };

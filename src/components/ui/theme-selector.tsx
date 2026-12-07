@@ -11,8 +11,11 @@ const OPCIONES: { value: Tema; label: string; icon: LucideIcon }[] = [
   { value: "oscuro", label: "Oscuro", icon: Moon },
 ];
 
-/** Sistema / Claro / Oscuro. La elección se guarda en este equipo. */
-export function ThemeSelector({ className }: { className?: string }) {
+/**
+ * Sistema / Claro / Oscuro. La elección se guarda en este equipo.
+ * `compacto`: solo íconos (pantallas sin sesión, como el inicio de sesión).
+ */
+export function ThemeSelector({ className, compacto = false }: { className?: string; compacto?: boolean }) {
   const tema = useTema();
   return (
     <div role="radiogroup" aria-label="Tema" className={cn("flex gap-0.5 rounded-md bg-bg-canvas p-[3px]", className)}>
@@ -24,14 +27,17 @@ export function ThemeSelector({ className }: { className?: string }) {
             type="button"
             role="radio"
             aria-checked={activo}
+            aria-label={compacto ? `Tema ${label.toLowerCase()}` : undefined}
+            title={compacto ? `Tema ${label.toLowerCase()}` : undefined}
             onClick={() => elegirTema(value)}
             className={cn(
-              "flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] px-2 py-[5px] text-caption whitespace-nowrap outline-none focus-visible:shadow-focus",
+              "flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] text-caption whitespace-nowrap outline-none focus-visible:shadow-focus",
+              compacto ? "size-8" : "flex-1 px-2 py-[5px]",
               activo ? "bg-bg-surface text-text-primary shadow-xs" : "text-text-muted",
             )}
           >
-            <Icon size={14} aria-hidden />
-            {label}
+            <Icon size={compacto ? 16 : 14} aria-hidden />
+            {!compacto && label}
           </button>
         );
       })}

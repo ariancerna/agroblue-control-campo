@@ -1,11 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@supabase/supabase-js";
 import { auditar, obtenerUsuarioActual } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { MAX_BYTES_FOTO, problemaDeContrasena } from "@/lib/perfil";
+import { MARCA_CAMBIO_CONTRASENA, contrasenaCorrecta } from "@/lib/seguridad/contrasenas";
 import { BUCKET_EVIDENCIAS, createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { MIN_PASSWORD } from "@/lib/usuarios";
 
 type Resultado = { ok: boolean; error?: string };
@@ -80,19 +81,22 @@ export async function cambiarContrasena(_previo: EstadoContrasena, formData: For
   const registro = await db.usuario.findUnique({ where: { id: usuario.id }, select: { authId: true } });
   if (!registro?.authId) return { error: "Tu cuenta no tiene acceso configurado. Contacta a Soporte TI." };
 
-  // Se comprueba la contraseña actual con un cliente aparte, sin tocar la sesión abierta.
-  const verificador = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { error: errorActual } = await verificador.auth.signInWithPassword({ email: usuario.email, password: actual });
-  if (errorActual) {
+  if (!(await contrasenaCorrecta(usuario.email, actual))) {
     await auditar(usuario.id, "CAMBIO_CONTRASENA_FALLIDO", "usuario", usuario.id);
     return { error: "La contraseña actual no es correcta.", campo: "actual" };
   }
 
-  const { error } = await createSupabaseAdminClient().auth.admin.updateUserById(registro.authId, { password: nueva });
+  const { error } = await createSupabaseAdminClient().auth.admin.updateUserById(registro.authId, {
+    password: nueva,
+    app_metadata: { [MARCA_CAMBIO_CONTRASENA]: false },
+  });
   if (error) return { error: "No se pudo cambiar la contraseña. Prueba con otra más segura.", campo: "nueva" };
 
+  // Este equipo sigue con una sesión nueva; si alguien más conocía la contraseña anterior,
+  // pierde su sesión en los otros equipos.
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.signInWithPassword({ email: usuario.email, password: nueva });
+  await supabase.auth.signOut({ scope: "others" });
   await auditar(usuario.id, "CAMBIAR_CONTRASENA", "usuario", usuario.id);
   return { ok: true };
 }
