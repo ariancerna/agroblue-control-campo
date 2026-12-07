@@ -8,6 +8,7 @@ import { toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
+import { PasswordTools } from "./password-tools";
 import type { Rol } from "@/generated/prisma/enums";
 import { ROLES } from "@/lib/permisos";
 import { ROL_INFO } from "@/lib/roles";
@@ -169,6 +170,15 @@ function Formulario({ open, onClose, sectores, roles, usuario }: UserFormDialogP
                 {verPassword ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
               </button>
             }
+          />
+        )}
+        {!editando && (
+          <PasswordTools
+            valor={password}
+            onGenerar={(generada) => {
+              setPassword(generada);
+              setVerPassword(true);
+            }}
           />
         )}
         {error && (
