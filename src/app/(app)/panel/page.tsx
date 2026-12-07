@@ -55,9 +55,7 @@ export default async function PanelPage({ searchParams }: PageProps<"/panel">) {
       {/* Celulares: inicio de la app móvil. */}
       <MobileHome
         usuario={user}
-        sector={movil.sector}
-        resumen={movil.resumen}
-        atenciones={movil.atenciones}
+        inicio={movil}
         notificaciones={notificaciones.map((n) => ({
           id: n.id,
           titulo: n.titulo,
@@ -65,8 +63,6 @@ export default async function PanelPage({ searchParams }: PageProps<"/panel">) {
           enlace: n.enlace,
           hace: fechaRelativa(n.createdAt),
         }))}
-        puedeRegistrarAtencion={puedeEditar(user.rol, "atenciones")}
-        puedeRegistrarInsumos={puedeEditar(user.rol, "insumos")}
       >
         {sinPermiso}
       </MobileHome>
