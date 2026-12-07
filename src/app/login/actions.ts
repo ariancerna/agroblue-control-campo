@@ -92,7 +92,8 @@ export async function cerrarSesion() {
     const usuario = await db.usuario.findUnique({ where: { authId }, select: { id: true } });
     if (usuario) await auditar(usuario.id, "LOGOUT", "usuario", usuario.id);
   }
-  await supabase.auth.signOut();
+  // Solo este equipo: cerrar sesión aquí no debe sacar al usuario de sus otros dispositivos.
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/login");
 }
 
