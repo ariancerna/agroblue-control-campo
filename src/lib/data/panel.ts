@@ -2,6 +2,7 @@ import "server-only";
 import type { EstadoAtencion, TipoNotificacion } from "@/generated/prisma/enums";
 import type { UsuarioSesion } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { urlFotoPerfil } from "@/lib/perfil";
 import {
   aFechaDb,
   desdeFechaDb,
@@ -34,6 +35,7 @@ export type AtencionReciente = {
   ubicacion: string;
   hora: string;
   responsable: string;
+  responsableFoto: string | null;
   estado: EstadoAtencion;
 };
 
@@ -181,7 +183,7 @@ export async function obtenerPanel(usuario: UsuarioSesion) {
         estado: true,
         tipo: { select: { nombre: true } },
         lote: { select: { codigo: true, sector: { select: { nombre: true } } } },
-        responsable: { select: { nombres: true, apellidos: true } },
+        responsable: { select: { id: true, nombres: true, apellidos: true, fotoPath: true } },
       },
     }),
     db.notificacion.findMany({
@@ -284,6 +286,7 @@ export async function obtenerPanel(usuario: UsuarioSesion) {
         ubicacion: `${a.lote.sector.nombre} · ${a.lote.codigo}`,
         hora: desdeHoraDb(a.horaInicio),
         responsable: `${a.responsable.nombres} ${a.responsable.apellidos}`,
+        responsableFoto: urlFotoPerfil(a.responsable),
         estado: a.estado,
       }),
     ),

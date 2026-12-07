@@ -148,7 +148,7 @@ export function TicketsList({ filas, contadores, filtros }: TicketsListProps) {
                   </Badge>
                 </div>
                 <div role="cell" className="flex w-[120px] shrink-0 items-center gap-2">
-                  <Avatar name={t.solicitanteCompleto} />
+                  <Avatar name={t.solicitanteCompleto} src={t.solicitanteFoto} />
                   <span className="truncate text-small-regular text-text-secondary">{t.solicitante}</span>
                 </div>
                 <div role="cell" className={cn("flex w-[124px] shrink-0 items-center gap-1.5", tonoSla[t.sla.tono])}>

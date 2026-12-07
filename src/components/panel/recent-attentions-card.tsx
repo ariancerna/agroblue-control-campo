@@ -33,7 +33,7 @@ const columns: Column<AtencionReciente>[] = [
     className: "w-[160px]",
     cell: (row) => (
       <div className="flex items-center gap-2.5">
-        <Avatar name={row.responsable} size="sm" />
+        <Avatar name={row.responsable} size="sm" src={row.responsableFoto} />
         <span className="whitespace-nowrap text-small-medium text-text-primary">{row.responsable}</span>
       </div>
     ),

@@ -151,7 +151,7 @@ export function UsersList({ filas, contadores, filtros, sectores, roles }: Users
                 )}
               >
                 <div role="cell" className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <Avatar name={u.nombre} size="md" />
+                  <Avatar name={u.nombre} size="md" src={u.foto} />
                   <div className="flex min-w-0 flex-col">
                     <span className="truncate text-small-medium text-text-primary">{u.nombre}</span>
                     <span className="truncate text-caption text-text-muted">{u.email}</span>
