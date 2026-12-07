@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { Rol } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
+import { urlFotoPerfil } from "@/lib/perfil";
 import { nivelDeAcceso, type Modulo, type NivelAcceso } from "@/lib/permisos";
 import { ROL_INFO } from "@/lib/roles";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -18,6 +19,8 @@ export type UsuarioSesion = {
   rol: Rol;
   rolNombre: string;
   sectorId: string | null;
+  /** Foto de perfil, o null para mostrar las iniciales. */
+  fotoUrl: string | null;
 };
 
 /** Usuario de la sesión actual (una sola consulta por petición), o null si no hay sesión válida. */
@@ -40,6 +43,7 @@ export const obtenerUsuarioActual = cache(async (): Promise<UsuarioSesion | null
     rol: usuario.rol,
     rolNombre: ROL_INFO[usuario.rol].corto,
     sectorId: usuario.sectorId,
+    fotoUrl: urlFotoPerfil(usuario),
   };
 });
 

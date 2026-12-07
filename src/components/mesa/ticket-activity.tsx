@@ -73,7 +73,7 @@ export function TicketActivity({ ticketId, comentarios, puedeComentar, agente, d
                 TI
               </span>
             ) : (
-              <Avatar name={c.autor} size="md" />
+              <Avatar name={c.autor} size="md" src={c.autorFoto} />
             )}
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <div className="flex w-full flex-wrap items-center gap-x-2">

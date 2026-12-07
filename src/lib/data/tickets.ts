@@ -5,6 +5,7 @@ import type { UsuarioSesion } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { filtroTicketsVisibles } from "@/lib/data/navegacion";
 import { fechaCorta, hoyIso, partesLocales, sumarDias } from "@/lib/fechas";
+import { urlFotoPerfil } from "@/lib/perfil";
 import { ROL_INFO } from "@/lib/roles";
 import { BUCKET_EVIDENCIAS, createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -51,6 +52,7 @@ export type FilaTicket = {
   prioridad: Prioridad;
   solicitante: string;
   solicitanteCompleto: string;
+  solicitanteFoto: string | null;
   sla: SlaFila;
   estado: EstadoTicket;
 };
@@ -88,7 +90,7 @@ export async function obtenerMesaDeAyuda(usuario: UsuarioSesion, f: FiltrosTicke
       where: { ...visibles, ...busqueda, ...(estados ? { estado: { in: estados } } : {}) },
       orderBy: [{ codigo: "desc" }],
       take: 50,
-      include: { solicitante: { select: { nombres: true, apellidos: true } } },
+      include: { solicitante: { select: { id: true, nombres: true, apellidos: true, fotoPath: true } } },
     }),
     db.ticket.groupBy({ by: ["estado"], where: { ...visibles, ...busqueda }, _count: { _all: true } }),
     db.ticket.findMany({
@@ -160,6 +162,7 @@ export async function obtenerMesaDeAyuda(usuario: UsuarioSesion, f: FiltrosTicke
         prioridad: t.prioridad,
         solicitante: nombreCorto(t.solicitante),
         solicitanteCompleto: nombreCompleto(t.solicitante),
+        solicitanteFoto: urlFotoPerfil(t.solicitante),
         sla: slaDeFila(t, ahora),
         estado: t.estado,
       }),
@@ -181,6 +184,7 @@ export type ComentarioTicket = {
   id: string;
   tipo: TipoComentario;
   autor: string;
+  autorFoto: string | null;
   cargo: string;
   esSolicitante: boolean;
   hora: string;
@@ -212,11 +216,11 @@ export async function detalleTicket(codigoRuta: string, usuario: UsuarioSesion) 
     where: { codigo, ...filtroTicketsVisibles(usuario) },
     include: {
       solicitante: { select: { id: true, nombres: true, apellidos: true, rol: true, sector: { select: { nombre: true, fundo: { select: { nombre: true } } } } } },
-      asignado: { select: { nombres: true, apellidos: true } },
+      asignado: { select: { id: true, nombres: true, apellidos: true, fotoPath: true } },
       comentarios: {
         where: agente ? {} : { tipo: { not: "INTERNO" } },
         orderBy: { createdAt: "asc" },
-        include: { autor: { select: { id: true, nombres: true, apellidos: true, rol: true } } },
+        include: { autor: { select: { id: true, nombres: true, apellidos: true, rol: true, fotoPath: true } } },
       },
     },
   });
@@ -238,6 +242,7 @@ export async function detalleTicket(codigoRuta: string, usuario: UsuarioSesion) 
     id: c.id,
     tipo: c.tipo,
     autor: c.tipo === "SISTEMA" || !c.autor ? "Sistema" : nombreCompleto(c.autor),
+    autorFoto: c.tipo === "SISTEMA" || !c.autor ? null : urlFotoPerfil(c.autor),
     cargo: c.tipo === "SISTEMA" || !c.autor ? "Automático" : ROL_INFO[c.autor.rol].nombre,
     esSolicitante: c.autor?.id === t.solicitante.id,
     hora: horaOFecha(c.createdAt, ahora),
@@ -345,6 +350,7 @@ export async function detalleTicket(codigoRuta: string, usuario: UsuarioSesion) 
     sla,
     detalles: {
       asignado: t.asignado ? nombreCompleto(t.asignado) : null,
+      asignadoFoto: t.asignado ? urlFotoPerfil(t.asignado) : null,
       grupo: `Soporte TI · Nivel ${t.nivelSoporte}`,
       categoria: CATEGORIA_TICKET[t.categoria].nombre,
       impacto: `${t.impacto ? { ALTA: "Alto", MEDIA: "Medio", BAJA: "Bajo" }[t.impacto] : "—"} / ${{ ALTA: "Alta", MEDIA: "Media", BAJA: "Baja" }[t.prioridad]}`,

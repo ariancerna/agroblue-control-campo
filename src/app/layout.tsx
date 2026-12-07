@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { FormValidation } from "@/components/ui/form-validation";
+import { ThemeSync } from "@/components/ui/theme";
 import { Toaster } from "@/components/ui/toast";
+import { SCRIPT_TEMA } from "@/lib/tema";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -17,14 +19,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="es"
-      className={`${plusJakartaSans.variable} h-full antialiased`}
-    >
+    // El script de tema define data-tema en <html> antes de hidratar; React no debe quejarse.
+    <html lang="es" className={`${plusJakartaSans.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      </head>
       <body className="flex min-h-full flex-col">
         {children}
         <FormValidation />
         <Toaster />
+        <ThemeSync />
       </body>
     </html>
   );

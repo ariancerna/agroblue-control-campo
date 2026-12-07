@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { EstadoAtencion, OrigenRegistro, Rol } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import { aFechaDb, desdeFechaDb, desdeHoraDb, fechaCorta, hoyIso, partesLocales } from "@/lib/fechas";
+import { urlFotoPerfil } from "@/lib/perfil";
 import { BUCKET_EVIDENCIAS, createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { UNIDAD_CORTA } from "@/lib/unidades";
 
@@ -31,6 +32,7 @@ export type FilaHistorial = {
   sector: string;
   lote: string;
   responsable: string;
+  responsableFoto: string | null;
   insumo: string | null;
   estado: EstadoAtencion;
 };
@@ -99,7 +101,7 @@ const seleccionFila = {
   descripcion: true,
   tipo: { select: { nombre: true } },
   lote: { select: { codigo: true, sector: { select: { nombre: true } } } },
-  responsable: { select: { nombres: true, apellidos: true } },
+  responsable: { select: { id: true, nombres: true, apellidos: true, fotoPath: true } },
   consumos: {
     orderBy: { createdAt: "asc" },
     take: 1,
@@ -124,6 +126,7 @@ function aFila(a: FilaDb): FilaHistorial {
     sector: a.lote.sector.nombre,
     lote: a.lote.codigo.replace(/^Lote\s*/i, ""),
     responsable: `${a.responsable.nombres} ${a.responsable.apellidos}`,
+    responsableFoto: urlFotoPerfil(a.responsable),
     insumo: detalle
       ? `${detalle.insumo.nombre} · ${Number(detalle.cantidad).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${UNIDAD_CORTA[detalle.insumo.unidad]}`
       : null,

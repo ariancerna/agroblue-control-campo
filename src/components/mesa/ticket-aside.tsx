@@ -62,7 +62,7 @@ export function TicketDetailsCard({ detalles }: { detalles: DetalleTicket["detal
         <Dato etiqueta="Asignado a">
           {detalles.asignado ? (
             <>
-              <Avatar name={detalles.asignado} />
+              <Avatar name={detalles.asignado} src={detalles.asignadoFoto} />
               {detalles.asignado}
             </>
           ) : (

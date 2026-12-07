@@ -125,6 +125,8 @@ model Usuario {
   rol          Rol
   activo       Boolean   @default(true)
   ultimoAcceso DateTime? @map("ultimo_acceso")
+  /// Foto de perfil en Storage (ruta dentro del bucket); sin valor se muestran las iniciales
+  fotoPath     String?   @map("foto_path")
   /// Sector asignado (supervisores de campo)
   sectorId     String?   @map("sector_id") @db.Uuid
   sector       Sector?   @relation(fields: [sectorId], references: [id])

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type KeyboardEvent as KeyboardEventReact } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Calendar, Clock, Download, Leaf, MapPin, Package, SquarePen, User, Users, X, type LucideIcon } from "lucide-react";
@@ -32,7 +32,6 @@ function Titulo({ children }: { children: string }) {
 
 export function AttentionDrawer({ detalle, cerrarHref }: { detalle: DetalleAtencion; cerrarHref: string }) {
   const router = useRouter();
-  const cuerpo = useRef<HTMLDivElement>(null);
   const [pestana, setPestana] = useState<Pestana>("detalle");
   const [validando, iniciarValidacion] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -46,12 +45,28 @@ export function AttentionDrawer({ detalle, cerrarHref }: { detalle: DetalleAtenc
     return () => window.removeEventListener("keydown", alPulsar);
   }, [router, cerrarHref]);
 
-  function irA(destino: Pestana) {
-    setPestana(destino);
-    const seccion = cuerpo.current?.querySelector<HTMLElement>(`[data-seccion="${destino}"]`);
-    if (destino === "detalle") cuerpo.current?.scrollTo({ top: 0, behavior: "smooth" });
-    else seccion?.scrollIntoView({ behavior: "smooth", block: "start" });
+  /** Flechas, Inicio y Fin mueven entre pestañas (patrón de pestañas accesibles). */
+  function alTeclearPestana(e: KeyboardEventReact<HTMLButtonElement>, indice: number) {
+    const total = pestanas.length;
+    const destino =
+      e.key === "ArrowRight" ? (indice + 1) % total
+      : e.key === "ArrowLeft" ? (indice - 1 + total) % total
+      : e.key === "Home" ? 0
+      : e.key === "End" ? total - 1
+      : null;
+    if (destino === null) return;
+    e.preventDefault();
+    setPestana(pestanas[destino].id);
+    document.getElementById(`pestana-${pestanas[destino].id}`)?.focus();
   }
+
+  /** Solo se muestra el panel activo; al imprimir salen todos. */
+  const panel = (id: Pestana, clases?: string) => ({
+    id: `panel-${id}`,
+    role: "tabpanel" as const,
+    "aria-labelledby": `pestana-${id}`,
+    className: cn("w-full flex-col", pestana === id ? "flex" : "hidden print:flex", clases),
+  });
 
   function validar() {
     setError(null);
@@ -98,13 +113,18 @@ export function AttentionDrawer({ detalle, cerrarHref }: { detalle: DetalleAtenc
             {detalle.titulo}
           </h2>
           <p className="text-small-regular text-text-muted">{detalle.registro}</p>
-          <nav className="flex gap-[22px] overflow-x-auto print:hidden" aria-label="Secciones del detalle">
-            {pestanas.map((p) => (
+          <div role="tablist" className="flex gap-[22px] overflow-x-auto print:hidden" aria-label="Secciones del detalle">
+            {pestanas.map((p, i) => (
               <button
                 key={p.id}
+                id={`pestana-${p.id}`}
                 type="button"
-                onClick={() => irA(p.id)}
-                aria-current={pestana === p.id || undefined}
+                role="tab"
+                aria-selected={pestana === p.id}
+                aria-controls={`panel-${p.id}`}
+                tabIndex={pestana === p.id ? 0 : -1}
+                onClick={() => setPestana(p.id)}
+                onKeyDown={(e) => alTeclearPestana(e, i)}
                 className="flex shrink-0 cursor-pointer flex-col gap-2 rounded-sm outline-none focus-visible:shadow-focus"
               >
                 <span className={cn("text-small-medium whitespace-nowrap", pestana === p.id ? "text-brand-primary" : "text-text-muted")}>
@@ -113,30 +133,32 @@ export function AttentionDrawer({ detalle, cerrarHref }: { detalle: DetalleAtenc
                 <span className={cn("h-0.5 w-full", pestana === p.id ? "bg-brand-primary" : "bg-transparent")} />
               </button>
             ))}
-          </nav>
+          </div>
         </header>
 
-        <div ref={cuerpo} className="flex min-h-px w-full flex-1 flex-col gap-6 overflow-y-auto px-5 py-6 sm:px-7 print:overflow-visible">
-          <div className="flex w-full flex-wrap gap-3" data-seccion="detalle">
-            <Dato icon={Calendar} label="Fecha" value={detalle.fecha} />
-            <Dato icon={Clock} label="Horario" value={detalle.horario} />
-            <Dato icon={User} label="Responsable" value={detalle.responsable} />
-            <Dato icon={MapPin} label="Ubicación" value={detalle.ubicacion} />
-            <Dato icon={Leaf} label="Cultivo" value={detalle.cultivo} />
-            <Dato
-              icon={Users}
-              label="Trabajadores"
-              value={`${detalle.trabajadores.length} ${detalle.trabajadores.length === 1 ? "operario" : "operarios"}`}
-              title={detalle.trabajadores.join(", ")}
-            />
+        <div className="flex min-h-px w-full flex-1 flex-col gap-6 overflow-y-auto px-5 py-6 sm:px-7 print:overflow-visible">
+          <div {...panel("detalle", "gap-6")}>
+            <div className="flex w-full flex-wrap gap-3">
+              <Dato icon={Calendar} label="Fecha" value={detalle.fecha} />
+              <Dato icon={Clock} label="Horario" value={detalle.horario} />
+              <Dato icon={User} label="Responsable" value={detalle.responsable} />
+              <Dato icon={MapPin} label="Ubicación" value={detalle.ubicacion} />
+              <Dato icon={Leaf} label="Cultivo" value={detalle.cultivo} />
+              <Dato
+                icon={Users}
+                label="Trabajadores"
+                value={`${detalle.trabajadores.length} ${detalle.trabajadores.length === 1 ? "operario" : "operarios"}`}
+                title={detalle.trabajadores.join(", ")}
+              />
+            </div>
+
+            <section className="flex w-full flex-col gap-1.5">
+              <Titulo>Descripción</Titulo>
+              <p className="text-small-regular text-text-secondary">{detalle.descripcion}</p>
+            </section>
           </div>
 
-          <section className="flex w-full flex-col gap-1.5">
-            <Titulo>Descripción</Titulo>
-            <p className="text-small-regular text-text-secondary">{detalle.descripcion}</p>
-          </section>
-
-          <section className="flex w-full scroll-mt-4 flex-col gap-2" data-seccion="insumos">
+          <section {...panel("insumos", "gap-2")}>
             <Titulo>Insumos utilizados</Titulo>
             {detalle.insumos.length === 0 && (
               <p className="text-small-regular text-text-muted">Esta atención no tiene insumos registrados.</p>
@@ -152,7 +174,7 @@ export function AttentionDrawer({ detalle, cerrarHref }: { detalle: DetalleAtenc
             ))}
           </section>
 
-          <section className="flex w-full scroll-mt-4 flex-col gap-2" data-seccion="evidencia">
+          <section {...panel("evidencia", "gap-2")}>
             <Titulo>Evidencia fotográfica</Titulo>
             {detalle.evidencias.length === 0 ? (
               <p className="text-small-regular text-text-muted">No se adjuntaron fotos.</p>
@@ -177,7 +199,7 @@ export function AttentionDrawer({ detalle, cerrarHref }: { detalle: DetalleAtenc
             )}
           </section>
 
-          <section className="flex w-full scroll-mt-4 flex-col" data-seccion="trazabilidad">
+          <section {...panel("trazabilidad")}>
             <Titulo>Trazabilidad</Titulo>
             <div className="h-2" />
             {detalle.trazabilidad.map((paso, i) => {

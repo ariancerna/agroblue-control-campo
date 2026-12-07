@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { Rol } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import { fechaRelativa, partesLocales } from "@/lib/fechas";
+import { urlFotoPerfil } from "@/lib/perfil";
 import { ROLES } from "@/lib/permisos";
 import type { FiltrosUsuarios, PestanaUsuarios } from "@/lib/usuarios";
 
@@ -11,6 +12,7 @@ export type { FiltrosUsuarios, PestanaUsuarios } from "@/lib/usuarios";
 export type FilaUsuario = {
   id: string;
   nombre: string;
+  foto: string | null;
   nombres: string;
   apellidos: string;
   usuario: string;
@@ -76,6 +78,7 @@ export async function obtenerUsuarios(f: FiltrosUsuarios, actualId: string) {
     .map((u) => ({
       id: u.id,
       nombre: `${u.nombres} ${u.apellidos}`,
+      foto: urlFotoPerfil(u),
       nombres: u.nombres,
       apellidos: u.apellidos,
       usuario: u.usuario,
