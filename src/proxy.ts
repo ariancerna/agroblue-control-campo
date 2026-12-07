@@ -61,5 +61,6 @@ function redirigir(request: NextRequest, response: NextResponse, destino: string
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
+  // El service worker, el manifest y la página offline son públicos: el navegador los pide sin sesión.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|offline\\.html|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
 };

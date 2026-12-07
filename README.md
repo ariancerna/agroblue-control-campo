@@ -32,7 +32,7 @@ Proyecto final del curso **Gestión del Servicio TI**, Universidad Tecnológica 
 | Mesa de ayuda | Tickets con prioridad, SLA, comentarios, notas internas para Soporte TI y adjuntos. |
 | Usuarios y permisos | Alta, edición, activación y desactivación de cuentas, restablecimiento de contraseña, matriz de permisos y registro de accesos. |
 | Mi perfil | Foto de perfil, cambio de contraseña y datos de la cuenta. |
-| Versión móvil | Inicio, navegación inferior y registro guiado de atenciones e insumos con la cámara del teléfono. |
+| Versión móvil | Inicio, navegación inferior y registro guiado de atenciones e insumos con la cámara del teléfono. Se instala en el celular como una app y funciona sin conexión. |
 
 La interfaz tiene tema claro y oscuro. Por defecto sigue la configuración del dispositivo, y cada persona
 puede elegir otro desde el inicio de sesión, el menú de su cuenta o Mi perfil.
@@ -48,6 +48,13 @@ puede elegir otro desde el inicio de sesión, el menú de su cuenta o Mi perfil.
   - El vencimiento del SLA se calcula al crear el ticket según su prioridad: Alta 4 h, Media 8 h y Baja 24 h.
   - Estados ITIL: Registrado → Clasificado → En diagnóstico → Resuelto → Cerrado.
   - Cada cambio de estado deja un comentario del sistema.
+- **Modo sin conexión (celular):**
+  - El inicio y el registro de atenciones se guardan en el equipo y se abren sin señal.
+  - Una atención registrada sin señal, con sus fotos e insumos, queda en el equipo y se envía sola al
+    recuperar la conexión. Cada registro lleva un identificador propio, así que reenviarlo nunca lo duplica.
+  - Si el servidor rechaza un registro (por ejemplo, por stock insuficiente), queda "por revisar" para
+    reintentarlo o descartarlo.
+  - Al cerrar sesión se borran del equipo las pantallas guardadas; si quedan registros sin enviar, se avisa.
 - **Auditoría:** se registran los inicios de sesión (correctos y fallidos) y toda creación, edición o
   validación.
 
@@ -102,6 +109,7 @@ la interfaz.
 | Acceso a datos | [Prisma ORM 7](https://www.prisma.io) con el adaptador `@prisma/adapter-pg` |
 | Autenticación | Supabase Auth |
 | Archivos | Supabase Storage (bucket privado `evidencias`) |
+| Sin conexión | Service worker propio (`public/sw.js`), manifest de la app e IndexedDB para los registros pendientes |
 
 ## Instalación
 
@@ -192,7 +200,7 @@ prisma/
   schema.prisma          Modelo de datos
   migrations/            Migraciones SQL
   seed.ts, seed/         Datos y fotos de ejemplo
-public/                  Logotipo e imágenes estáticas
+public/                  Logotipo, íconos de la app, service worker y página sin conexión
 src/
   app/
     login/               Inicio de sesión
@@ -201,11 +209,13 @@ src/
   components/
     ui/                  Componentes base (Button, Badge, Field, KPI Card…)
     layout/              Barra lateral, barra superior y menú de la cuenta
+    offline/             Registro del service worker y sincronización de pendientes
     <módulo>/            Componentes de cada pantalla
   lib/
     data/                Consultas de lectura por módulo
     servicios/           Reglas de negocio transaccionales (consumos y tickets)
     seguridad/           Límite de intentos y verificación de contraseñas
+    offline/             Cola de registros en el equipo, sincronización y service worker
     supabase/            Clientes de Supabase (navegador, servidor y administración)
     auth.ts              Sesión y verificación de permisos
     permisos.ts          Matriz de permisos por rol

@@ -35,8 +35,6 @@ export type InicioMovil = {
   sector: string | null;
   resumen: { titulo: string; datos: DatoResumen[] };
   lista: ListaInicio;
-  /** Atenciones del usuario guardadas sin conexión que aún no se sincronizan. */
-  porSincronizar: number;
 };
 
 const ITEMS = 4;
@@ -75,9 +73,9 @@ export async function inicioMovil(usuario: UsuarioSesion): Promise<InicioMovil> 
   const historialDeHoy = `/historial?desde=${hoyTexto}&hasta=${hoyTexto}`;
   const delDia = { fecha: hoy, estado: { not: "BORRADOR" as const } };
 
-  const [sector, porSincronizar, datos] = await Promise.all([
+  // Lo guardado en el equipo y aún sin enviar lo cuenta el propio celular (aviso de sincronización).
+  const [sector, datos] = await Promise.all([
     usuario.sectorId ? db.sector.findUnique({ where: { id: usuario.sectorId }, select: { nombre: true } }) : null,
-    db.atencion.count({ where: { registradoPorId: usuario.id, creadoOffline: true, sincronizadoAt: null } }),
     (async (): Promise<Pick<InicioMovil, "resumen" | "lista">> => {
       switch (usuario.rol) {
         case "ADMINISTRADOR":
@@ -228,5 +226,5 @@ export async function inicioMovil(usuario: UsuarioSesion): Promise<InicioMovil> 
     })(),
   ]);
 
-  return { sector: sector?.nombre ?? null, porSincronizar, ...datos };
+  return { sector: sector?.nombre ?? null, ...datos };
 }
