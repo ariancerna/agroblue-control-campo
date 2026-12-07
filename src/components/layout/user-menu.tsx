@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { LogOut, UserRound } from "lucide-react";
 import { cerrarSesion } from "@/app/login/actions";
 import { ThemeSelector } from "@/components/ui/theme-selector";
 import { cn } from "@/lib/cn";
@@ -19,7 +20,7 @@ type UserMenuProps = {
   align?: "left" | "right";
 };
 
-/** Menú de la cuenta (avatar del usuario): tema y cierre de sesión (en celulares, la única forma). */
+/** Menú de la cuenta (avatar del usuario): perfil, tema y cierre de sesión (en celulares, la única forma). */
 export function UserMenu({ nombre, rol, children, className, align = "right" }: UserMenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -61,7 +62,11 @@ export function UserMenu({ nombre, rol, children, className, align = "right" }: 
             <span className="truncate text-small-medium text-text-primary">{nombre}</span>
             <span className="truncate text-caption text-text-muted">{rol}</span>
           </div>
-          <div className="mb-1 flex flex-col gap-1.5 border-b border-border-default px-3 py-2.5">
+          <Link href="/perfil" role="menuitem" onClick={() => setOpen(false)} className={cn("mt-1", ITEM)}>
+            <UserRound size={16} aria-hidden />
+            Mi perfil
+          </Link>
+          <div className="my-1 flex flex-col gap-1.5 border-y border-border-default px-3 py-2.5">
             <span className="text-caption text-text-muted">Tema</span>
             <ThemeSelector />
           </div>

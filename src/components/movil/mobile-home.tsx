@@ -41,7 +41,7 @@ export function MobileHome({
       <header className="flex flex-col gap-[18px] bg-linear-[139deg] from-hero-from from-7% to-hero-to to-79% pt-[calc(env(safe-area-inset-top)+24px)] pb-[60px]">
         <div className="flex items-center gap-3 px-6">
           <UserMenu nombre={usuario.nombre} rol={usuario.rolNombre} align="left">
-            <Avatar name={usuario.nombre} size="lg" />
+            <Avatar name={usuario.nombre} size="lg" src={usuario.fotoUrl} />
           </UserMenu>
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <h1 className="truncate text-h2 text-text-on-brand">Hola, {usuario.nombres.split(" ")[0]}</h1>

@@ -49,7 +49,7 @@ export async function Topbar({ section, page }: TopbarProps) {
       <span className="hidden h-7 w-px shrink-0 bg-border-default md:block" aria-hidden />
 
       <UserMenu nombre={user.nombre} rol={user.rolNombre}>
-        <Avatar name={user.nombre} size="md" />
+        <Avatar name={user.nombre} size="md" src={user.fotoUrl} />
         <span className="hidden flex-col whitespace-nowrap md:flex">
           <span className="text-small-medium text-text-primary">{user.nombre}</span>
           <span className="text-caption text-text-muted">{user.rolNombre}</span>
