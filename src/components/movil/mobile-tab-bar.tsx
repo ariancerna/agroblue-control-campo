@@ -121,6 +121,11 @@ export function MobileTabBar({ allowedHrefs, puedeRegistrar, counts = {}, usuari
   );
 }
 
+/** Movimiento mínimo para considerar que el dedo arrastra (y no que toca). */
+const UMBRAL_TOQUE = 8;
+/** Lo que hay que arrastrar el panel hacia abajo para cerrarlo. */
+const DISTANCIA_CIERRE = 90;
+
 /** Panel inferior con los demás módulos del rol y las opciones de la cuenta. */
 function PanelMas({
   abierto,
@@ -138,12 +143,76 @@ function PanelMas({
   usuario: MobileTabBarProps["usuario"];
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const cerrar = useRef(onCerrar);
+  useEffect(() => {
+    cerrar.current = onCerrar;
+  });
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (abierto && !dialog.open) dialog.showModal();
     if (!abierto && dialog.open) dialog.close();
+  }, [abierto]);
+
+  // Mientras está abierto, la página de fondo no se desplaza.
+  useEffect(() => {
+    if (!abierto) return;
+    const html = document.documentElement;
+    const antes = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = antes;
+    };
+  }, [abierto]);
+
+  // Deslizar hacia abajo cierra el panel, como en las hojas inferiores del sistema.
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog || !abierto) return;
+    let inicioY: number | null = null;
+    let arrastre = 0;
+
+    const inicio = (e: TouchEvent) => {
+      // Solo si el contenido está arriba del todo; si no, el gesto desplaza el contenido.
+      inicioY = dialog.scrollTop <= 0 ? e.touches[0].clientY : null;
+      arrastre = 0;
+      dialog.style.transition = "none";
+    };
+    const mover = (e: TouchEvent) => {
+      if (inicioY === null) return;
+      arrastre = e.touches[0].clientY - inicioY;
+      if (arrastre <= UMBRAL_TOQUE) {
+        dialog.style.transform = "";
+        return;
+      }
+      e.preventDefault();
+      dialog.style.transform = `translateY(${arrastre - UMBRAL_TOQUE}px)`;
+    };
+    const fin = () => {
+      if (inicioY === null) return;
+      inicioY = null;
+      dialog.style.transition = "transform 180ms ease-out";
+      if (arrastre > DISTANCIA_CIERRE) {
+        dialog.style.transform = "translateY(100%)";
+        setTimeout(() => cerrar.current(), 160);
+      } else {
+        dialog.style.transform = "";
+      }
+    };
+
+    dialog.addEventListener("touchstart", inicio, { passive: true });
+    dialog.addEventListener("touchmove", mover, { passive: false });
+    dialog.addEventListener("touchend", fin);
+    dialog.addEventListener("touchcancel", fin);
+    return () => {
+      dialog.removeEventListener("touchstart", inicio);
+      dialog.removeEventListener("touchmove", mover);
+      dialog.removeEventListener("touchend", fin);
+      dialog.removeEventListener("touchcancel", fin);
+      dialog.style.transform = "";
+      dialog.style.transition = "";
+    };
   }, [abierto]);
 
   const fila = (activa: boolean) =>
@@ -160,7 +229,7 @@ function PanelMas({
       onClick={(e) => {
         if (e.target === ref.current) onCerrar();
       }}
-      className="m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-[20px] border-t border-border-default bg-bg-surface p-0 text-text-primary shadow-elevated backdrop:bg-sidebar-bg/45 open:animate-sheet-in lg:hidden"
+      className="m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-[20px] border-t border-border-default bg-bg-surface p-0 text-text-primary shadow-elevated backdrop:bg-sidebar-bg/45 open:animate-sheet-in lg:hidden"
     >
       {abierto && (
         <div className="flex flex-col gap-4 px-4 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]">

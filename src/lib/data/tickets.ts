@@ -29,7 +29,7 @@ export type TonoSla = "danger" | "warning" | "normal" | "success";
 export type SlaFila = { texto: string; tono: TonoSla; resuelto: boolean };
 
 /** Texto de SLA para la lista: "Vence en 1h 20m", "Vence mañana", "Resuelto en 3 h". */
-function slaDeFila(t: { estado: EstadoTicket; createdAt: Date; slaVenceAt: Date; resueltoAt: Date | null }, ahora: Date): SlaFila {
+export function slaDeFila(t: { estado: EstadoTicket; createdAt: Date; slaVenceAt: Date; resueltoAt: Date | null }, ahora: Date): SlaFila {
   if (t.resueltoAt && (t.estado === "RESUELTO" || t.estado === "CERRADO")) {
     const ms = t.resueltoAt.getTime() - t.createdAt.getTime();
     const horas = Math.round(ms / HORA_MS);
