@@ -30,6 +30,7 @@ export default async function NuevaAtencionPage() {
 
   return (
     <NewAttentionWizard
+      usuarioId={user.id}
       tipos={catalogos.tipos}
       lotes={catalogos.lotes}
       responsables={catalogos.responsables}

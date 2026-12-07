@@ -91,7 +91,7 @@ export function MobileHome({ usuario, inicio, notificaciones, children }: Mobile
           </div>
           <NotificationsButton items={notificaciones} variant="hero" />
         </div>
-        <OfflineBanner pendientes={inicio.porSincronizar} />
+        <OfflineBanner usuarioId={usuario.id} />
       </header>
 
       <main className="-mt-11 flex flex-col gap-5 px-5 pb-5">

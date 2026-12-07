@@ -41,6 +41,8 @@ export async function guardarAtencion(formData: FormData, fotos: FotoPorSubir[])
   const atencionId = texto("atencionId");
   const clienteId = texto("clienteId").slice(0, 64) || null;
   const origen = texto("origen") === "MOVIL" ? "MOVIL" : "WEB";
+  // Registrada en el celular sin señal: llega al recuperar la conexión.
+  const creadoOffline = origen === "MOVIL" && texto("sinConexion") === "1";
   const fecha = texto("fecha");
   const hora = texto("hora");
   const tipoId = texto("tipoId");
@@ -153,6 +155,7 @@ export async function guardarAtencion(formData: FormData, fotos: FotoPorSubir[])
               registradoPorId: usuario.id,
               origen,
               clienteId,
+              creadoOffline,
               trabajadores: { create: idsTrabajadores.map((trabajadorId) => ({ trabajadorId })) },
             },
             select: { id: true, codigo: true },
@@ -163,7 +166,7 @@ export async function guardarAtencion(formData: FormData, fotos: FotoPorSubir[])
               accion: "CREAR",
               entidad: "atencion",
               entidadId: codigo,
-              detalle: { estado: datos.estado, trabajadores: idsTrabajadores.length },
+              detalle: { estado: datos.estado, trabajadores: idsTrabajadores.length, ...(creadoOffline ? { sinConexion: true } : {}) },
             },
           });
           return { ...creada, evidencias: 0 };
@@ -230,4 +233,21 @@ export async function confirmarEvidencias(
   }
   revalidatePath("/", "layout");
   return { ok: true, guardadas: validas.length };
+}
+
+/**
+ * Marca como sincronizada una atención registrada sin señal: el celular ya envió también
+ * sus fotos y sus insumos (o la persona decidió descartarlos).
+ */
+export async function confirmarSincronizacion(atencionId: string): Promise<{ ok: boolean }> {
+  const permiso = await validarPermiso("atenciones", "edita");
+  if (!permiso.ok) return { ok: false };
+  if (!/^[0-9a-f-]{36}$/i.test(atencionId)) return { ok: false };
+
+  const { count } = await db.atencion.updateMany({
+    where: { id: atencionId, registradoPorId: permiso.usuario.id, creadoOffline: true, sincronizadoAt: null },
+    data: { sincronizadoAt: new Date() },
+  });
+  if (count) revalidatePath("/", "layout");
+  return { ok: true };
 }

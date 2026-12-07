@@ -33,6 +33,8 @@ import type { UnidadMedida } from "@/generated/prisma/enums";
 import type { LoteOpcion, PersonaOpcion, TipoOpcion } from "@/lib/data/catalogos";
 import { cn } from "@/lib/cn";
 import { MAX_BYTES, MAX_FOTOS, MAX_MB, TIPOS_FOTO } from "@/lib/evidencias";
+import { hoyIso, partesLocales } from "@/lib/fechas";
+import { guardarEnvio, pedirAlmacenamientoPersistente, type EnvioPendiente } from "@/lib/offline/cola";
 import { subirArchivo } from "@/lib/supabase/subir";
 import { UNIDAD_CORTA } from "@/lib/unidades";
 import { useEnLinea } from "./offline-banner";
@@ -56,9 +58,24 @@ const NOMBRE_CORTO: Record<string, string> = {
 type InsumoMovil = { id: string; nombre: string; unidad: UnidadMedida; stockActual: number; stockMinimo: number };
 type Foto = { id: string; file: File; url: string };
 type Linea = { insumoId: string; cantidad: number };
-type Guardado = { codigo: string; tipo: string; hora: string; consumo: { codigo: string; lineas: number } | null };
+type Guardado = {
+  /** null: la atención quedó en el equipo y recibirá su código al sincronizarse. */
+  codigo: string | null;
+  tipo: string;
+  hora: string;
+  consumo: { codigo: string | null; lineas: number } | null;
+  /** Lo que quedó guardado en el equipo para enviarse al recuperar la señal. */
+  enEquipo: { atencion: boolean; fotos: number; consumo: boolean } | null;
+};
+type Final = {
+  atencion: { id: string; codigo: string } | null;
+  fotos: Foto[];
+  consumo: EnvioPendiente["consumo"];
+  consumoCodigo: string | null;
+};
 
 type WizardProps = {
+  usuarioId: string;
   tipos: TipoOpcion[];
   lotes: LoteOpcion[];
   responsables: PersonaOpcion[];
@@ -71,6 +88,7 @@ type WizardProps = {
 };
 
 const redondear = (n: number) => Math.round(n * 100) / 100;
+const ahoraLocal = () => `${hoyIso()}T${partesLocales(new Date()).hora}`;
 
 export function NewAttentionWizard(props: WizardProps) {
   const { tipos, lotes, responsables, insumos, almaceneros, registraInsumos } = props;
@@ -93,6 +111,10 @@ export function NewAttentionWizard(props: WizardProps) {
   const [fotos, setFotos] = useState<Foto[]>([]);
   const fotoRef = useRef<HTMLInputElement>(null);
   const [atencion, setAtencion] = useState<{ id: string; codigo: string } | null>(null);
+  // Sin señal: la atención se guarda en el equipo y se envía al recuperar la conexión.
+  const [sinConexion, setSinConexion] = useState(false);
+  const [fotosPendientes, setFotosPendientes] = useState<Foto[]>([]);
+  const [maxFechaHora, setMaxFechaHora] = useState(props.fechaHoraInicial);
 
   // Paso 2 · insumos
   const [clienteConsumo] = useState(() => crypto.randomUUID());
@@ -108,6 +130,15 @@ export function NewAttentionWizard(props: WizardProps) {
     fotosRef.current = fotos;
   }, [fotos]);
   useEffect(() => () => fotosRef.current.forEach((f) => URL.revokeObjectURL(f.url)), []);
+
+  // Abierta sin señal, la pantalla puede venir de una copia guardada antes: la hora se toma del equipo.
+  useEffect(() => {
+    const ahora = ahoraLocal();
+    if (ahora <= props.fechaHoraInicial) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- la hora del equipo solo se conoce en el navegador
+    setMaxFechaHora(ahora);
+    setFechaHora((actual) => (actual === props.fechaHoraInicial ? ahora : actual));
+  }, [props.fechaHoraInicial]);
 
   const tipo = tipos.find((t) => t.id === tipoId);
   const lote = lotes.find((l) => l.id === loteId);
@@ -135,8 +166,65 @@ export function NewAttentionWizard(props: WizardProps) {
       return f.filter((x) => x.id !== id);
     });
 
+  /** Pasa las fotos a la lista de las que se enviarán desde el equipo. */
+  const dejarFotosPendientes = (pendientes: Foto[]) => {
+    pendientes.forEach((f) => URL.revokeObjectURL(f.url));
+    setFotos((actual) => actual.filter((f) => !pendientes.includes(f)));
+    setFotosPendientes((actual) => [...actual, ...pendientes]);
+    return [...fotosPendientes, ...pendientes];
+  };
+
+  /** Validación previa para guardar sin señal (el servidor vuelve a validar al sincronizar). */
+  const validarSinConexion = () => {
+    const c: Record<string, string> = {};
+    if (!tipos.some((t) => t.id === tipoId)) c.tipo = "Selecciona el tipo de atención.";
+    if (!lote) c.lote = "Selecciona el lote.";
+    if (!responsableId) c.responsable = "Selecciona el responsable.";
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(fechaHora)) c.fecha = "Indica la fecha y hora.";
+    else if (fechaHora.slice(0, 10) > hoyIso()) c.fecha = "La fecha no puede ser futura.";
+    if (descripcion.trim().length < 10) c.descripcion = "Describe el trabajo realizado (mínimo 10 caracteres).";
+    return c;
+  };
+
+  /** Termina el registro: lo que no llegó al servidor se guarda en el equipo para enviarse después. */
+  const finalizar = async ({ atencion: creada, fotos: pendientes, consumo, consumoCodigo }: Final) => {
+    const enEquipo = !creada || pendientes.length > 0 || consumo !== null;
+    if (enEquipo) {
+      const envio: EnvioPendiente = {
+        id: clienteAtencion,
+        usuarioId: props.usuarioId,
+        creadoEn: Date.now(),
+        estado: "pendiente",
+        intentos: 0,
+        proximoIntento: 0,
+        error: null,
+        resumen: { tipo: tipo?.nombre ?? "Atención", lugar: lote ? `${lote.sector} · ${lote.nombre}` : "" },
+        atencion: { fecha: fechaHora.slice(0, 10), hora, tipoId, loteId, responsableId, descripcion: descripcion.trim() },
+        sinConexion: !creada,
+        creada,
+        fotos: pendientes.map((f) => ({ id: f.id, nombre: f.file.name, tipo: f.file.type, tamano: f.file.size, blob: f.file })),
+        consumo,
+        consumoCodigo,
+      };
+      try {
+        await guardarEnvio(envio);
+        pedirAlmacenamientoPersistente();
+      } catch {
+        return setError("No se pudo guardar en el equipo. Libera espacio en el celular o inténtalo con señal.");
+      }
+    }
+    const totalInsumos = consumo?.lineas.length ?? (consumoCodigo ? lineas.length : 0);
+    setGuardado({
+      codigo: creada?.codigo ?? null,
+      tipo: tipo?.nombre ?? "",
+      hora,
+      consumo: totalInsumos ? { codigo: consumoCodigo, lineas: totalInsumos } : null,
+      enEquipo: enEquipo ? { atencion: !creada, fotos: pendientes.length, consumo: consumo !== null } : null,
+    });
+    setPaso(3);
+  };
+
   const continuar = () => {
-    if (!enLinea) return setError("Sin conexión. Conéctate a internet para enviar el registro.");
     const fd = new FormData();
     fd.set("accion", "registrar");
     fd.set("origen", "MOVIL");
@@ -152,52 +240,94 @@ export function NewAttentionWizard(props: WizardProps) {
 
     setError(null);
     startTransition(async () => {
-      const r = await guardarAtencion(
-        fd,
-        porSubir.map((f) => ({ nombre: f.file.name, tipo: f.file.type, tamano: f.file.size })),
-      );
-      if (!r.ok) {
+      // Con señal se envía de inmediato; si no hay señal o el servidor no responde, se guarda en el equipo.
+      let r: Awaited<ReturnType<typeof guardarAtencion>> | null = null;
+      if (navigator.onLine && !sinConexion) {
+        try {
+          r = await guardarAtencion(
+            fd,
+            porSubir.map((f) => ({ nombre: f.file.name, tipo: f.file.type, tamano: f.file.size })),
+          );
+        } catch {
+          r = null;
+        }
+      }
+      if (r && !r.ok) {
         setCampos(r.campos ?? {});
         return setError(r.error);
       }
-      setCampos({});
-      setAtencion({ id: r.atencionId, codigo: r.codigo });
 
-      if (r.subidas.length) {
-        const subidas = await Promise.all(r.subidas.map(async (s, i) => ((await subirArchivo(s, porSubir[i].file)) ? s : null)));
-        const ok = subidas.filter((s) => s !== null);
-        if (ok.length) await confirmarEvidencias(r.atencionId, ok);
-        // Las fotos ya subidas no se vuelven a enviar si se regresa a este paso.
-        setFotos((actual) => actual.filter((f) => !porSubir.includes(f) || !subidas[porSubir.indexOf(f)]));
-        if (ok.length < subidas.length) setError("Algunas fotos no se pudieron subir. Puedes agregarlas desde el historial.");
+      if (r) {
+        setCampos({});
+        const creada = { id: r.atencionId, codigo: r.codigo };
+        setAtencion(creada);
+
+        let pendientes = fotosPendientes;
+        if (r.subidas.length) {
+          const subidas = await Promise.all(
+            r.subidas.map(async (s, i) => ((await subirArchivo(s, porSubir[i].file).catch(() => false)) ? s : null)),
+          );
+          const ok = subidas.filter((s) => s !== null);
+          const confirmadas = ok.length ? await confirmarEvidencias(r.atencionId, ok).catch(() => null) : { ok: true };
+          // Las fotos que no se pudieron subir se enviarán desde el equipo al recuperar la señal.
+          const fallidas = porSubir.filter((_, i) => !subidas[i] || !confirmadas?.ok);
+          setFotos((actual) => actual.filter((f) => !porSubir.includes(f) || fallidas.includes(f)));
+          porSubir.filter((f) => !fallidas.includes(f)).forEach((f) => URL.revokeObjectURL(f.url));
+          if (fallidas.length) pendientes = dejarFotosPendientes(fallidas);
+        }
+
+        if (registraInsumos) return setPaso(2);
+        return finalizar({ atencion: creada, fotos: pendientes, consumo: null, consumoCodigo: null });
       }
 
+      // Sin señal.
+      if (atencion) {
+        // La atención ya se había enviado: solo las fotos nuevas quedan para después.
+        const pendientes = dejarFotosPendientes(porSubir);
+        setError("Sin conexión: los cambios en la atención no se guardaron. Las fotos nuevas se enviarán al recuperar la señal.");
+        if (registraInsumos) return setPaso(2);
+        return finalizar({ atencion, fotos: pendientes, consumo: null, consumoCodigo: null });
+      }
+      const c = validarSinConexion();
+      if (Object.keys(c).length) {
+        setCampos(c);
+        return setError("Revisa los campos marcados.");
+      }
+      setCampos({});
+      setSinConexion(true);
+      const pendientes = dejarFotosPendientes(porSubir);
       if (registraInsumos) return setPaso(2);
-      setGuardado({ codigo: r.codigo, tipo: tipo?.nombre ?? "", hora, consumo: null });
-      setPaso(3);
+      return finalizar({ atencion: null, fotos: pendientes, consumo: null, consumoCodigo: null });
     });
   };
 
   const guardarRegistro = () => {
-    if (!atencion) return;
-    const final = { codigo: atencion.codigo, tipo: tipo?.nombre ?? "", hora };
-    if (lineas.length === 0) {
-      setGuardado({ ...final, consumo: null });
-      return setPaso(3);
-    }
-    if (!enLinea) return setError("Sin conexión. Conéctate a internet para enviar el registro.");
+    const consumo = lineas.length ? { clienteId: clienteConsumo, entregadoPorId, lineas } : null;
     setError(null);
     startTransition(async () => {
-      const r = await guardarConsumo(
-        { atencion: atencion.codigo, fecha: fechaHora.slice(0, 10), entregadoPorId, observaciones: "", clienteId: clienteConsumo, origen: "MOVIL" },
-        lineas,
-      );
-      if (!r.ok) {
-        setCampos(r.campos ?? {});
-        return setError(r.campos?.lineas ?? r.campos?.entregadoPor ?? r.error);
+      if (!consumo) return finalizar({ atencion, fotos: fotosPendientes, consumo: null, consumoCodigo: null });
+
+      if (atencion && navigator.onLine) {
+        let r: Awaited<ReturnType<typeof guardarConsumo>> | null = null;
+        try {
+          r = await guardarConsumo(
+            { atencion: atencion.codigo, fecha: fechaHora.slice(0, 10), entregadoPorId, observaciones: "", clienteId: clienteConsumo, origen: "MOVIL" },
+            lineas,
+          );
+        } catch {
+          r = null;
+        }
+        if (r && !r.ok) {
+          setCampos(r.campos ?? {});
+          return setError(r.campos?.lineas ?? r.campos?.entregadoPor ?? r.error);
+        }
+        if (r) return finalizar({ atencion, fotos: fotosPendientes, consumo: null, consumoCodigo: r.codigo });
       }
-      setGuardado({ ...final, consumo: { codigo: r.codigo, lineas: lineas.length } });
-      setPaso(3);
+
+      // Sin señal: los insumos se guardan en el equipo (el stock se valida al sincronizar).
+      if (lineas.some((l) => !(l.cantidad > 0))) return setError("Indica una cantidad mayor que cero en cada insumo.");
+      if (!almaceneros.some((a) => a.id === entregadoPorId)) return setError("Selecciona quién entregó los insumos.");
+      return finalizar({ atencion, fotos: fotosPendientes, consumo, consumoCodigo: null });
     });
   };
 
@@ -319,7 +449,7 @@ export function NewAttentionWizard(props: WizardProps) {
               inputType="datetime-local"
               label="Fecha y hora *"
               value={fechaHora}
-              max={props.fechaHoraInicial}
+              max={maxFechaHora}
               onChange={(e) => setFechaHora(e.target.value)}
               error={Boolean(campos.fecha || campos.hora)}
               helper={campos.fecha ?? campos.hora}
@@ -399,7 +529,7 @@ export function NewAttentionWizard(props: WizardProps) {
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-small-medium text-text-primary">
-                  {atencion?.codigo} · {tipo?.nombre}
+                  {atencion?.codigo ?? "Por sincronizar"} · {tipo?.nombre}
                 </span>
                 <span className="truncate text-caption text-text-secondary">
                   {lote ? `${lote.sector} · ${lote.nombre}` : ""} · {hora}
@@ -551,7 +681,7 @@ export function NewAttentionWizard(props: WizardProps) {
 
       <footer className="sticky bottom-0 z-20 border-t border-border-default bg-bg-surface pt-3.5 pb-[max(30px,env(safe-area-inset-bottom))]">
         <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2.5 px-5">
-          {!enLinea && (
+          {(!enLinea || (paso === 2 && !atencion)) && (
             <p className="flex items-center gap-1.5 text-caption text-text-muted">
               <WifiOff size={14} className="shrink-0" aria-hidden />
               {paso === 1 ? "Sin señal: se guardará en el equipo" : "Se sincronizará al recuperar la señal"}
@@ -564,11 +694,11 @@ export function NewAttentionWizard(props: WizardProps) {
           )}
           {paso === 1 ? (
             <Button type="button" size="lg" icon={ChevronRight} className="w-full" disabled={enviando} onClick={continuar}>
-              {enviando ? "Guardando…" : registraInsumos ? "Continuar a insumos" : "Guardar registro"}
+              {enviando ? "Guardando…" : registraInsumos ? "Continuar a insumos" : enLinea ? "Guardar registro" : "Guardar en el equipo"}
             </Button>
           ) : (
             <Button type="button" size="lg" icon={Check} className="w-full" disabled={enviando} onClick={guardarRegistro}>
-              {enviando ? "Guardando…" : "Guardar registro"}
+              {enviando ? "Guardando…" : enLinea && atencion ? "Guardar registro" : "Guardar en el equipo"}
             </Button>
           )}
         </div>
@@ -588,10 +718,25 @@ function Aviso({ children }: { children: ReactNode }) {
 
 function Confirmacion({ guardado }: { guardado: Guardado }) {
   const insumos = guardado.consumo?.lineas ?? 0;
-  const detalle =
+  const { enEquipo } = guardado;
+  const conInsumos = insumos === 1 ? "su insumo" : `sus ${insumos} insumos`;
+
+  let titulo = "¡Atención guardada!";
+  let detalle =
     insumos > 0
-      ? `${guardado.codigo} y sus ${insumos === 1 ? "1 insumo" : `${insumos} insumos`} se registraron correctamente.`
+      ? `${guardado.codigo} y ${conInsumos} se registraron correctamente.`
       : `${guardado.codigo} se registró correctamente.`;
+  if (enEquipo?.atencion) {
+    titulo = "¡Guardada en el equipo!";
+    detalle = `${insumos > 0 ? `La atención y ${conInsumos} se enviarán` : "La atención se enviará"} automáticamente al recuperar la señal. Puedes ver su estado en Inicio.`;
+  } else if (enEquipo) {
+    const faltan = [
+      enEquipo.fotos > 0 && (enEquipo.fotos === 1 ? "1 foto" : `${enEquipo.fotos} fotos`),
+      enEquipo.consumo && "los insumos",
+    ].filter(Boolean);
+    detalle = `${guardado.codigo} se registró. ${faltan.join(" y ")} se enviarán al recuperar la señal.`;
+    detalle = detalle.charAt(0).toUpperCase() + detalle.slice(1);
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg-surface lg:min-h-full">
@@ -602,15 +747,19 @@ function Confirmacion({ guardado }: { guardado: Guardado }) {
           </span>
         </div>
         <div className="flex max-w-[320px] flex-col items-center gap-2 text-center">
-          <h1 className="text-h1 text-text-primary">¡Atención guardada!</h1>
+          <h1 className="text-h1 text-text-primary">{titulo}</h1>
           <p className="text-body-regular text-text-secondary">{detalle}</p>
         </div>
         <section aria-label="Registros guardados" className="flex w-full flex-col gap-2.5 rounded-[16px] bg-bg-canvas p-4">
           <div className="flex items-center gap-2">
-            <RefreshCw size={16} className="shrink-0 text-accent-leaf" aria-hidden />
-            <span className="text-small-medium text-text-primary">Registros guardados</span>
+            {enEquipo ? (
+              <WifiOff size={16} className="shrink-0 text-status-warning" aria-hidden />
+            ) : (
+              <RefreshCw size={16} className="shrink-0 text-accent-leaf" aria-hidden />
+            )}
+            <span className="text-small-medium text-text-primary">{enEquipo ? "Registros por sincronizar" : "Registros guardados"}</span>
             <span className="h-px min-w-px flex-1" aria-hidden />
-            <Badge tone="success">{guardado.consumo ? 2 : 1}</Badge>
+            <Badge tone={enEquipo ? "warning" : "success"}>{guardado.consumo ? 2 : 1}</Badge>
           </div>
           <Registro icono={ClipboardList} codigo={guardado.codigo} detalle={guardado.tipo} hora={guardado.hora} />
           {guardado.consumo && (
@@ -636,14 +785,18 @@ function Confirmacion({ guardado }: { guardado: Guardado }) {
   );
 }
 
-function Registro({ icono: Icono, codigo, detalle, hora }: { icono: LucideIcon; codigo: string; detalle: string; hora: string }) {
+function Registro({ icono: Icono, codigo, detalle, hora }: { icono: LucideIcon; codigo: string | null; detalle: string; hora: string }) {
   return (
     <div className="flex items-center gap-2.5 rounded-[12px] bg-bg-surface px-3 py-2.5">
       <span className="flex size-[30px] shrink-0 items-center justify-center rounded-[8px] bg-brand-primary-soft text-brand-primary">
         <Icono size={15} aria-hidden />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-small-medium text-brand-primary">{codigo}</span>
+        {codigo ? (
+          <span className="truncate text-small-medium text-brand-primary">{codigo}</span>
+        ) : (
+          <span className="truncate text-small-medium text-status-warning">Por sincronizar</span>
+        )}
         <span className="truncate text-caption text-text-muted">{detalle}</span>
       </span>
       <span className="shrink-0 text-caption text-text-muted">{hora}</span>
