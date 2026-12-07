@@ -10,7 +10,7 @@ Proyecto final del curso **Gestión del Servicio TI** (UTP).
 
 | Módulo | Descripción |
 | --- | --- |
-| Inicio de sesión | Acceso con usuario y contraseña (Supabase Auth). Registra en auditoría los ingresos y los intentos fallidos. |
+| Inicio de sesión | Acceso con usuario y contraseña (Supabase Auth). Registra en auditoría los ingresos y los intentos fallidos. Si olvidas la contraseña, la solicitud llega a la Mesa de ayuda para que un administrador la restablezca. |
 | Panel general | Indicadores del día y del mes, atenciones de la semana, distribución por tipo y alertas. |
 | Registro de atenciones | Labores de riego, fitosanitario, fertilización, cosecha y mantenimiento, con fotos de evidencia. |
 | Registro de insumos | Consumo vinculado a una atención. Descuenta el stock en una sola transacción. |
@@ -19,7 +19,10 @@ Proyecto final del curso **Gestión del Servicio TI** (UTP).
 | Stock de insumos | Existencias, ingresos, solicitudes de reposición automáticas y kardex. |
 | Mesa de ayuda | Tickets con prioridad y SLA (Alta 4 h · Media 8 h · Baja 24 h). Estados ITIL: Registrado → Clasificado → En diagnóstico → Resuelto → Cerrado. |
 | Usuarios y permisos | Alta, edición, restablecimiento de contraseña, activación y desactivación de cuentas. Incluye la matriz de permisos por rol y el registro de accesos. |
+| Mi perfil | Foto de perfil, cambio de contraseña (pide la actual) y datos de la cuenta. El usuario solo lo cambia un administrador. |
 | Versión móvil | En pantallas pequeñas: inicio, barra de navegación inferior y registro guiado de atención e insumos con la cámara del teléfono. |
+
+Tema claro u oscuro: por defecto sigue la configuración del dispositivo, y se puede elegir otro desde el menú de la cuenta o desde Mi perfil.
 
 ### Permisos por rol
 
@@ -39,7 +42,7 @@ Los permisos se validan en el servidor, no solo ocultando opciones de la interfa
 
 - [Next.js](https://nextjs.org) (App Router) con TypeScript
 - [Tailwind CSS](https://tailwindcss.com) y [lucide-react](https://lucide.dev)
-- [Supabase](https://supabase.com): PostgreSQL, Auth y Storage (bucket `evidencias`)
+- [Supabase](https://supabase.com): PostgreSQL, Auth y Storage (bucket privado `evidencias`: fotos de evidencia y de perfil)
 - [Prisma ORM](https://www.prisma.io) v7 con el adaptador `@prisma/adapter-pg`
 - Despliegue en [Vercel](https://vercel.com)
 
