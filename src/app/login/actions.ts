@@ -71,7 +71,10 @@ export async function reportarProblemaDeAcceso(_previo: EstadoAyuda, formData: F
   const motivo = formData.get("motivo") === "contrasena" ? "contrasena" : "acceso";
   if (!usuario) return { error: "Escribe tu usuario para que Soporte TI pueda ubicar tu cuenta." };
 
-  const mensajeGenerico = "Solicitud enviada a la Mesa de ayuda. Soporte TI se comunicará contigo.";
+  const mensajeGenerico =
+    motivo === "contrasena"
+      ? "Solicitud enviada. Un administrador te contactará para restablecer tu contraseña."
+      : "Solicitud enviada a la Mesa de ayuda. Soporte TI se comunicará contigo.";
   const registro = await db.usuario.findUnique({ where: { usuario } });
   // La respuesta es la misma exista o no el usuario, para no revelar qué cuentas existen.
   if (!registro) return { mensaje: mensajeGenerico };
