@@ -1,82 +1,62 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { cn } from "@/lib/cn";
 import { obtenerResumenDelDia } from "@/lib/data/resumen";
 
-// Franjas diagonales del fondo: posición y opacidad de cada una.
-const franjas = [
-  { left: -60, top: 137.48, tono: "bg-accent-leaf/5" },
-  { left: 10, top: 157.48, tono: "bg-accent-leaf/6" },
-  { left: 80, top: 177.48, tono: "bg-accent-leaf/7" },
-  { left: 150, top: 197.48, tono: "bg-accent-leaf/9" },
-  { left: 220, top: 217.48, tono: "bg-accent-leaf/10" },
-  { left: 290, top: 237.48, tono: "bg-accent-leaf/11" },
-  { left: 360, top: 257.48, tono: "bg-accent-leaf/12" },
-  { left: 430, top: 277.48, tono: "bg-accent-leaf/13" },
-  { left: 500, top: 297.48, tono: "bg-accent-leaf/15" },
-];
-
 export function BrandPanel() {
   return (
-    <section className="relative hidden w-[680px] shrink-0 flex-col items-start overflow-hidden bg-linear-127 from-brand-night from-14% via-brand-dusk via-57% to-brand-lagoon to-86% px-14 py-12 lg:flex">
-      {franjas.map((franja) => (
-        <div
-          key={franja.left}
-          aria-hidden
-          className="pointer-events-none absolute flex h-[445.48px] w-[806.86px] items-center justify-center"
-          style={{ left: franja.left, top: franja.top }}
-        >
-          <div className={cn("h-[26px] w-[900px] -rotate-28 rounded-[13px]", franja.tono)} />
-        </div>
-      ))}
+    <section className="relative isolate hidden shrink-0 flex-col items-start overflow-hidden bg-brand-night px-12 py-12 lg:flex lg:w-1/2 xl:w-[56%] xl:px-16 xl:py-14">
+      {/* Foto del fundo con el color de la marca encima para que el texto se lea. */}
+      <Image
+        src="/login/campo-arandanos.jpg"
+        alt=""
+        fill
+        priority
+        sizes="(min-width: 1280px) 56vw, 50vw"
+        className="-z-10 object-cover object-[30%_center]"
+      />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-brand-dusk/45 mix-blend-multiply" />
       <div
         aria-hidden
-        className="pointer-events-none absolute top-[-120px] left-[380px] size-[420px] rounded-full bg-brand-primary/35 blur-[60px]"
+        className="absolute inset-0 -z-10 bg-linear-to-b from-brand-night/80 via-brand-night/35 via-40% to-brand-night/95"
       />
 
-      <div className="relative flex flex-col items-start gap-2">
+      <div className="flex flex-col items-start gap-2">
         <BrandLogo variant="blanco" className="w-[200px]" priority />
-        <p className="text-caption whitespace-nowrap text-sidebar-text">Control de Atenciones e Insumos</p>
+        <p className="text-caption whitespace-nowrap text-text-on-brand/80">Control de Atenciones e Insumos</p>
       </div>
 
-      <div className="min-h-px flex-1" />
+      <div className="min-h-10 flex-1" />
 
-      <div className="relative flex flex-col items-start gap-4">
-        <div className="flex items-center gap-2 rounded-full border border-text-on-brand/12 bg-text-on-brand/8 px-3 py-1.5">
+      <div className="flex w-full max-w-[600px] flex-col items-start gap-4">
+        <div className="flex items-center gap-2 rounded-full bg-brand-night/60 px-3 py-1.5">
           <span className="size-2 rounded-full bg-accent-leaf" aria-hidden />
           <p className="text-caption whitespace-nowrap text-text-on-brand">Fundo Villa Alegre · Virú, La Libertad</p>
         </div>
-        <h2 className="text-[44px] leading-[54px] font-extrabold tracking-[-0.02em] whitespace-nowrap text-text-on-brand">
-          Cada labor registrada,
-          <br />
-          cada insumo bajo control.
+        <h2 className="text-[36px] leading-[44px] font-extrabold tracking-[-0.02em] text-balance text-text-on-brand xl:text-[46px] xl:leading-[56px]">
+          Cada labor registrada, cada insumo bajo control.
         </h2>
-        <p className="w-[500px] text-[16px] leading-[26px] text-sidebar-text">
+        <p className="max-w-[520px] text-[16px] leading-[26px] text-text-on-brand/80">
           Registra las atenciones de campo, controla el consumo de insumos y toma decisiones con reportes diarios,
           semanales y mensuales.
         </p>
-      </div>
 
-      <div className="h-10 shrink-0" />
-
-      <div className="relative flex w-full flex-col gap-[18px] rounded-[20px] border border-text-on-brand/12 bg-text-on-brand/6 p-6 backdrop-blur-[12px]">
-        <div className="flex w-full items-center">
-          <p className="min-w-px flex-1 text-small-medium text-text-on-brand">Resumen de hoy</p>
-          <div className="flex items-center gap-1.5">
-            <span className="size-1.5 rounded-full bg-accent-leaf" aria-hidden />
-            <p className="text-caption whitespace-nowrap text-accent-leaf">En vivo</p>
+        <div className="mt-6 flex w-full flex-col gap-[18px] rounded-[16px] border border-text-on-brand/12 bg-brand-night/70 p-6 backdrop-blur-sm">
+          <div className="flex w-full items-center">
+            <p className="min-w-px flex-1 text-small-medium text-text-on-brand">Resumen de hoy</p>
+            <div className="flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-accent-leaf" aria-hidden />
+              <p className="text-caption whitespace-nowrap text-accent-leaf">En vivo</p>
+            </div>
           </div>
+          <Suspense fallback={<ResumenContenido />}>
+            <ResumenEnVivo />
+          </Suspense>
         </div>
-        <Suspense fallback={<ResumenContenido />}>
-          <ResumenEnVivo />
-        </Suspense>
       </div>
 
-      <div className="min-h-px flex-1" />
-
-      <p className="relative text-caption whitespace-nowrap text-sidebar-text">
-        © 2026 AGRO BLUE PERÚ S.A.C. · RUC 20614746379
-      </p>
+      <p className="mt-10 text-caption whitespace-nowrap text-text-on-brand/60">© 2026 AGRO BLUE PERÚ S.A.C.</p>
     </section>
   );
 }
