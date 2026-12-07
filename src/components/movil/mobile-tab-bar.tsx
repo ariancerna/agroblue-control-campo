@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight, ClipboardList, House, LayoutGrid, LogOut, Package, Plus, UserRound, X, type LucideIcon } from "lucide-react";
 import { cerrarSesion } from "@/app/login/actions";
+import { alCerrarSesion } from "@/lib/offline/cerrar-sesion";
 import { Avatar } from "@/components/ui/avatar";
 import { ThemeSelector } from "@/components/ui/theme-selector";
 import { cn } from "@/lib/cn";
@@ -281,7 +282,7 @@ function PanelMas({
               <span className="min-w-0 flex-1 text-body-medium text-text-primary">Tema</span>
               <ThemeSelector compacto />
             </div>
-            <form action={cerrarSesion}>
+            <form action={cerrarSesion} onSubmit={alCerrarSesion}>
               <button type="submit" className={cn(fila(false), "cursor-pointer text-status-danger")}>
                 <LogOut size={20} className="shrink-0" aria-hidden />
                 Cerrar sesión

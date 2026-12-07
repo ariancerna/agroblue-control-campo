@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { MobileTabBar } from "@/components/movil/mobile-tab-bar";
+import { ModoSinConexion } from "@/components/offline/modo-sin-conexion";
 import { requerirUsuario } from "@/lib/auth";
 import { datosDeNavegacion, rutasPermitidas } from "@/lib/data/navegacion";
 import { puedeEditar } from "@/lib/permisos";
@@ -18,6 +19,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         {children}
         <Suspense>
           <BarraMovilDelUsuario />
+        </Suspense>
+        <Suspense>
+          <OfflineDelUsuario />
         </Suspense>
       </div>
     </div>
@@ -41,4 +45,9 @@ async function BarraMovilDelUsuario() {
       usuario={{ nombre: usuario.nombre, rol: usuario.rolNombre, fotoUrl: usuario.fotoUrl }}
     />
   );
+}
+
+async function OfflineDelUsuario() {
+  const usuario = await requerirUsuario();
+  return <ModoSinConexion usuarioId={usuario.id} puedeRegistrar={puedeEditar(usuario.rol, "atenciones")} />;
 }

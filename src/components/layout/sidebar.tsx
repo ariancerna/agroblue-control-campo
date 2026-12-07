@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { cerrarSesion } from "@/app/login/actions";
+import { alCerrarSesion } from "@/lib/offline/cerrar-sesion";
 import { NavItem } from "@/components/ui/nav-item";
 import { navigation } from "@/lib/navigation";
 
@@ -55,7 +56,7 @@ export function Sidebar({ allowedHrefs, counts = {} }: SidebarProps) {
         <span className="text-small-medium text-text-on-brand">Fundo Villa Alegre</span>
       </div>
 
-      <form action={cerrarSesion}>
+      <form action={cerrarSesion} onSubmit={alCerrarSesion}>
         <button
           type="submit"
           className="flex h-10 w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-body-medium text-sidebar-text outline-none focus-visible:shadow-focus"

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { LogOut, UserRound } from "lucide-react";
 import { cerrarSesion } from "@/app/login/actions";
+import { alCerrarSesion } from "@/lib/offline/cerrar-sesion";
 import { ThemeSelector } from "@/components/ui/theme-selector";
 import { cn } from "@/lib/cn";
 
@@ -70,7 +71,7 @@ export function UserMenu({ nombre, rol, children, className, align = "right" }: 
             <span className="text-caption text-text-muted">Tema</span>
             <ThemeSelector />
           </div>
-          <form action={cerrarSesion}>
+          <form action={cerrarSesion} onSubmit={alCerrarSesion}>
             <button type="submit" role="menuitem" className={ITEM}>
               <LogOut size={16} aria-hidden />
               Cerrar sesión

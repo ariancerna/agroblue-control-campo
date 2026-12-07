@@ -16,7 +16,17 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   async headers() {
-    return [{ source: "/:path*", headers: cabecerasDeSeguridad }];
+    return [
+      { source: "/:path*", headers: cabecerasDeSeguridad },
+      // El service worker se revisa en cada visita: así una versión nueva llega sin esperar a la caché HTTP.
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+        ],
+      },
+    ];
   },
   turbopack: {
     rules: {

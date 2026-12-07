@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { RegistroServiceWorker } from "@/components/offline/registro-service-worker";
 import { FormValidation } from "@/components/ui/form-validation";
 import { ThemeSync } from "@/components/ui/theme";
 import { Toaster } from "@/components/ui/toast";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <FormValidation />
         <Toaster />
         <ThemeSync />
+        <RegistroServiceWorker />
       </body>
     </html>
   );
