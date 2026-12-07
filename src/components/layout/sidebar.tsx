@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { LogOut, RefreshCw } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { cerrarSesion } from "@/app/login/actions";
 import { NavItem } from "@/components/ui/nav-item";
@@ -12,14 +12,13 @@ type SidebarProps = {
   allowedHrefs?: string[];
   /** Contadores por ruta (por ejemplo, insumos con stock bajo o tickets abiertos). */
   counts?: Partial<Record<string, number>>;
-  lastSyncLabel?: string;
 };
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function Sidebar({ allowedHrefs, counts = {}, lastSyncLabel }: SidebarProps) {
+export function Sidebar({ allowedHrefs, counts = {} }: SidebarProps) {
   const pathname = usePathname();
   const grupos = navigation
     .map((group) => ({ ...group, links: group.links.filter((link) => allowedHrefs?.includes(link.href)) }))
@@ -50,21 +49,10 @@ export function Sidebar({ allowedHrefs, counts = {}, lastSyncLabel }: SidebarPro
         ))}
       </nav>
 
-      {/* Unidad productiva (por ahora, una sola) y estado de sincronización. */}
-      <div className="mt-auto flex w-full shrink-0 flex-col overflow-hidden rounded-[12px] border border-sidebar-border">
-        <div className="flex flex-col gap-0.5 bg-sidebar-item-active px-3 py-2.5 whitespace-nowrap">
-          <span className="text-overline uppercase text-sidebar-text">Unidad productiva</span>
-          <span className="text-small-medium text-text-on-brand">Fundo Villa Alegre</span>
-        </div>
-        <div className="flex items-center gap-2.5 border-t border-sidebar-border p-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-accent-leaf/16 text-accent-leaf">
-            <RefreshCw size={16} aria-hidden />
-          </span>
-          <div className="flex flex-col whitespace-nowrap">
-            <span className="text-small-medium text-text-on-brand">Sincronizado</span>
-            <span className="text-caption text-sidebar-text">{lastSyncLabel ?? " "}</span>
-          </div>
-        </div>
+      {/* Unidad productiva (por ahora, una sola). */}
+      <div className="mt-auto flex w-full shrink-0 flex-col gap-0.5 rounded-[12px] border border-sidebar-border bg-sidebar-item-active px-3 py-2.5 whitespace-nowrap">
+        <span className="text-overline uppercase text-sidebar-text">Unidad productiva</span>
+        <span className="text-small-medium text-text-on-brand">Fundo Villa Alegre</span>
       </div>
 
       <form action={cerrarSesion}>

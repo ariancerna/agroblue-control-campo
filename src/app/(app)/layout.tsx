@@ -26,8 +26,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
 async function SidebarDelUsuario() {
   const usuario = await requerirUsuario();
-  const { counts, lastSyncLabel } = await datosDeNavegacion(usuario);
-  return <Sidebar allowedHrefs={rutasPermitidas(usuario)} counts={counts} lastSyncLabel={lastSyncLabel} />;
+  const { counts } = await datosDeNavegacion(usuario);
+  return <Sidebar allowedHrefs={rutasPermitidas(usuario)} counts={counts} />;
 }
 
 async function BarraMovilDelUsuario() {
