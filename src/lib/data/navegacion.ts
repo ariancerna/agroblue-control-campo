@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import type { UsuarioSesion } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -16,8 +17,8 @@ export function rutasPermitidas(usuario: UsuarioSesion): string[] {
     .map(([ruta]) => ruta);
 }
 
-/** Contadores de la barra lateral. */
-export async function datosDeNavegacion(usuario: UsuarioSesion) {
+/** Contadores de la barra lateral y de la barra inferior (una consulta por petición). */
+export const datosDeNavegacion = cache(async (usuario: UsuarioSesion) => {
   const [stockBajo, ticketsAbiertos] = await Promise.all([
     puedeVer(usuario.rol, "stock")
       ? db.insumo.count({ where: { activo: true, stockActual: { lt: db.insumo.fields.stockMinimo } } })
@@ -30,5 +31,4 @@ export async function datosDeNavegacion(usuario: UsuarioSesion) {
   return {
     counts: { "/stock": stockBajo, "/mesa-de-ayuda": ticketsAbiertos },
   };
-}
-
+});

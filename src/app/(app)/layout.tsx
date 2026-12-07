@@ -32,5 +32,13 @@ async function SidebarDelUsuario() {
 
 async function BarraMovilDelUsuario() {
   const usuario = await requerirUsuario();
-  return <MobileTabBar allowedHrefs={rutasPermitidas(usuario)} puedeRegistrar={puedeEditar(usuario.rol, "atenciones")} />;
+  const { counts } = await datosDeNavegacion(usuario);
+  return (
+    <MobileTabBar
+      allowedHrefs={rutasPermitidas(usuario)}
+      puedeRegistrar={puedeEditar(usuario.rol, "atenciones")}
+      counts={counts}
+      usuario={{ nombre: usuario.nombre, rol: usuario.rolNombre, fotoUrl: usuario.fotoUrl }}
+    />
+  );
 }

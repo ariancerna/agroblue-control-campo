@@ -15,6 +15,7 @@ import type { FilaUsuario } from "@/lib/data/usuarios";
 import { cn } from "@/lib/cn";
 import { ROL_INFO } from "@/lib/roles";
 import { MIN_PASSWORD, PESTANAS_USUARIOS, type FiltrosUsuarios, type PestanaUsuarios } from "@/lib/usuarios";
+import { CopyPasswordButton, PasswordTools } from "./password-tools";
 import { UserFormDialog, type Sector } from "./user-form-dialog";
 
 const columnas = [
@@ -369,10 +370,16 @@ function PasswordDialog({ fila, onClose }: { fila: FilaUsuario; onClose: () => v
       }
     >
       {listo ? (
-        <p role="status" className="text-body-regular text-text-secondary">
-          La contraseña se actualizó. Compártela de forma segura con {fila.nombres}: al ingresar, el sistema le pedirá
-          crear una propia.
-        </p>
+        <div className="flex flex-col gap-3">
+          <p role="status" className="text-body-regular text-text-secondary">
+            La contraseña se actualizó. Compártela de forma segura con {fila.nombres}: al ingresar, el sistema le pedirá
+            crear una propia.
+          </p>
+          <div className="flex items-center gap-3 rounded-md border border-border-default bg-bg-subtle px-3 py-2.5">
+            <code className="min-w-0 flex-1 truncate font-mono text-body-medium text-text-primary select-all">{password}</code>
+            <CopyPasswordButton valor={password} />
+          </div>
+        </div>
       ) : (
         <form id="form-password" onSubmit={guardar} className="flex flex-col gap-4">
           <Field
@@ -387,6 +394,7 @@ function PasswordDialog({ fila, onClose }: { fila: FilaUsuario; onClose: () => v
             helper={`Mínimo ${MIN_PASSWORD} caracteres. Deberá cambiarla en su próximo ingreso.`}
             onChange={(e) => setPassword(e.target.value)}
           />
+          <PasswordTools valor={password} onGenerar={setPassword} />
           {error && (
             <p role="alert" className="text-caption text-status-danger">
               {error}

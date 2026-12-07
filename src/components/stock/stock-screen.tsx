@@ -162,7 +162,8 @@ export function StockScreen({ datos, filtros, solicitudes, kardex, puedeEditar, 
             </p>
             {datos.alerta && <p className="text-small-regular text-text-secondary">{datos.alerta}</p>}
           </div>
-          <Button variant="secondary" size="sm" icon={ChevronRight} onClick={() => setModal("solicitudes")}>
+          {/* En celulares el botón baja a su propia fila para no apretar el texto. */}
+          <Button variant="secondary" size="sm" icon={ChevronRight} className="w-full sm:w-auto" onClick={() => setModal("solicitudes")}>
             {datos.solicitudesAbiertas === 1 ? "Ver solicitud" : "Ver solicitudes"}
           </Button>
         </div>
