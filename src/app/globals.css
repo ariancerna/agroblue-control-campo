@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `dark:` aplica cuando el tema activo es el oscuro (elegido o heredado del sistema). */
+@custom-variant dark (&:where([data-tema="oscuro"], [data-tema="oscuro"] *));
+
 /* Tokens de diseño de AgroBlue: los componentes usan solo estos valores. */
 @theme {
   --color-*: initial;
@@ -139,6 +142,47 @@
       opacity: 0.45;
     }
   }
+}
+
+/* Tema oscuro: mismos nombres de token, valores pensados para fondos oscuros. */
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+
+  --color-brand-primary: #6877f0;
+  --color-brand-primary-hover: #7f8cf4;
+  --color-brand-primary-strong: #b8c0ff;
+  --color-brand-primary-soft: #1f2552;
+
+  --color-accent-leaf: #34c084;
+  --color-accent-leaf-strong: #6bd9a7;
+  --color-accent-leaf-soft: #133528;
+
+  --color-status-warning: #eba13a;
+  --color-status-warning-soft: #3a2b12;
+  --color-status-danger: #f07070;
+  --color-status-danger-soft: #3e1c20;
+  --color-status-info: #4bb4e8;
+  --color-status-info-soft: #112f42;
+
+  --color-text-primary: #e9ebf6;
+  --color-text-secondary: #aeb3cf;
+  --color-text-muted: #7f86a6;
+
+  --color-border-strong: #3a4168;
+  --color-border-default: #272d4d;
+  --color-bg-canvas: #0a0e20;
+  --color-bg-subtle: #171c3a;
+  --color-bg-surface: #11162e;
+
+  --color-sidebar-bg: #070a1a;
+  --color-sidebar-item-active: #1a2150;
+  --color-sidebar-border: #1b2145;
+
+  /* Las sombras se calculan con negro: con el texto claro parecerían un brillo. */
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+  --shadow-elevated: 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  --shadow-card: 0 8px 24px -4px rgb(0 0 0 / 0.35), 0 1px 3px 0 rgb(0 0 0 / 0.4);
+  --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--color-brand-primary) 35%, transparent);
 }
 
 @layer base {

@@ -11,7 +11,9 @@ export default function LoginPage() {
       <BrandPanel />
       <div className="flex min-w-0 flex-1 flex-col items-center justify-center px-6 py-12">
         {/* En celulares el panel de marca no se muestra: el logo va sobre el formulario. */}
-        <BrandLogo className="mb-10 w-[180px] lg:hidden" priority />
+        <div className="mb-10 lg:hidden">
+          <BrandLogo variant="tema" className="w-[180px]" priority />
+        </div>
         <LoginForm />
       </div>
     </main>
