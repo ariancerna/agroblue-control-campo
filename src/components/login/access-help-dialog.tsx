@@ -16,7 +16,7 @@ const TEXTOS: Record<MotivoAyuda, { titulo: string; descripcion: string; aviso: 
     descripcion: "Las contraseñas las restablece un administrador.",
     aviso: "Por seguridad, la contraseña no se cambia desde aquí",
     detalle:
-      "Envía la solicitud y un administrador te contactará para darte una contraseña temporal. Al ingresar podrás cambiarla desde Mi perfil.",
+      "Envía la solicitud y un administrador te contactará para darte una contraseña temporal. Al ingresar, el sistema te pedirá crear una nueva.",
   },
   acceso: {
     titulo: "¿No puedes ingresar?",

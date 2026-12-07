@@ -67,7 +67,7 @@ function Formulario({ open, onClose, sectores, roles, usuario }: UserFormDialogP
       const r = usuario ? await editarUsuario(usuario.id, datos) : await crearUsuario({ ...datos, password });
       if (!r.ok) return setError(r.error ?? "No se pudo guardar el usuario.");
       if (usuario) toast.success("Cambios guardados", `${datos.nombres} ${datos.apellidos}`);
-      else toast.success("Usuario creado", `${datos.usuario} ya puede ingresar con su contraseña temporal.`);
+      else toast.success("Usuario creado", `${datos.usuario} ya puede ingresar. Al entrar, el sistema le pedirá crear su propia contraseña.`);
       onClose();
       router.refresh();
     });
@@ -80,7 +80,7 @@ function Formulario({ open, onClose, sectores, roles, usuario }: UserFormDialogP
       open={open}
       onClose={onClose}
       title={editando ? "Editar usuario" : "Nuevo usuario"}
-      description={editando ? "Actualiza los datos y el rol de acceso." : "La persona ingresará con su usuario y la contraseña temporal."}
+      description={editando ? "Actualiza los datos y el rol de acceso." : "La persona ingresará con la contraseña temporal y deberá cambiarla en su primer ingreso."}
       footer={
         <>
           <Button type="button" variant="secondary" onClick={onClose}>

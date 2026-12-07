@@ -34,9 +34,18 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const esPublica = RUTAS_PUBLICAS.includes(pathname);
   const esSalida = pathname === "/salir";
+  const esCambioContrasena = pathname === "/cambiar-contrasena";
+  const debeCambiar = data?.claims?.app_metadata?.debe_cambiar_contrasena === true;
 
   if (!conSesion && !esPublica && !esSalida) {
     return redirigir(request, response, "/login");
+  }
+  // Cuenta nueva o contraseña restablecida: no se usa el sistema hasta crear una contraseña propia.
+  if (conSesion && debeCambiar && !esCambioContrasena && !esSalida) {
+    return redirigir(request, response, "/cambiar-contrasena");
+  }
+  if (conSesion && !debeCambiar && esCambioContrasena) {
+    return redirigir(request, response, "/panel");
   }
   if (conSesion && esPublica) {
     return redirigir(request, response, "/panel");

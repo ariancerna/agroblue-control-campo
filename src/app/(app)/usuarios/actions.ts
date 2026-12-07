@@ -5,6 +5,7 @@ import type { Rol } from "@/generated/prisma/enums";
 import { auditar, validarPermiso, type UsuarioSesion } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ROLES } from "@/lib/permisos";
+import { MARCA_CAMBIO_CONTRASENA } from "@/lib/seguridad/contrasenas";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { MIN_PASSWORD, type DatosUsuario } from "@/lib/usuarios";
 
@@ -72,6 +73,8 @@ export async function crearUsuario(entrada: DatosUsuario & { password: string })
     password: entrada.password,
     email_confirm: true,
     user_metadata: { usuario: d.usuario },
+    // La contraseña la eligió el administrador: la persona debe cambiarla en su primer ingreso.
+    app_metadata: { [MARCA_CAMBIO_CONTRASENA]: true },
   });
   if (errorAuth || !data.user) {
     return { ok: false, error: errorAuth?.code === "email_exists" ? "Ese correo ya está registrado." : "No se pudo crear la cuenta de acceso." };
@@ -161,7 +164,10 @@ export async function restablecerContrasena(id: string, password: string): Promi
   if (!usuario?.authId) return { ok: false, error: "El usuario no tiene una cuenta de acceso." };
   if (!puedeGestionarRol(actual, usuario.rol)) return { ok: false, error: "Solo un administrador puede modificar administradores." };
 
-  const { error } = await createSupabaseAdminClient().auth.admin.updateUserById(usuario.authId, { password });
+  const { error } = await createSupabaseAdminClient().auth.admin.updateUserById(usuario.authId, {
+    password,
+    app_metadata: { [MARCA_CAMBIO_CONTRASENA]: true },
+  });
   if (error) return { ok: false, error: "No se pudo cambiar la contraseña. Prueba con otra más segura." };
 
   await auditar(actual.id, "RESTABLECER_CONTRASENA", "usuario", id, { usuario: usuario.usuario });
