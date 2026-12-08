@@ -1,11 +1,11 @@
 "use client";
 
 import { startTransition, useActionState, useState, type FormEvent } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { establecerContrasena, type EstadoPrimeraContrasena } from "@/app/cambiar-contrasena/actions";
-import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
 import { MIN_PASSWORD } from "@/lib/usuarios";
+import { AccessAlert } from "./access-layout";
+import { LoginButton, LoginField, PasswordToggle } from "./login-controls";
 
 export function FirstPasswordForm() {
   const [estado, enviar, guardando] = useActionState<EstadoPrimeraContrasena, FormData>(establecerContrasena, {});
@@ -21,41 +21,32 @@ export function FirstPasswordForm() {
   }
 
   return (
-    <form onSubmit={alEnviar} className="flex w-full flex-col gap-5">
-      <Field
+    <form onSubmit={alEnviar} className="mt-8 flex flex-col gap-5">
+      <LoginField
         label="Nueva contraseña"
         name="nueva"
-        inputType={tipo}
+        type={tipo}
         autoComplete="new-password"
         required
         autoFocus
         minLength={MIN_PASSWORD}
-        error={Boolean(error("nueva"))}
-        helper={error("nueva") ?? `Mínimo ${MIN_PASSWORD} caracteres, con letras y números.`}
-        trailing={
-          <button
-            type="button"
-            onClick={() => setVisible((v) => !v)}
-            aria-label={visible ? "Ocultar contraseñas" : "Mostrar contraseñas"}
-            className="shrink-0 cursor-pointer text-text-muted outline-none"
-          >
-            {visible ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
-          </button>
-        }
+        error={error("nueva")}
+        hint={`Mínimo ${MIN_PASSWORD} caracteres, con letras y números.`}
+        trailing={<PasswordToggle visible={visible} onToggle={() => setVisible((v) => !v)} label="Mostrar contraseñas" />}
       />
-      <Field
+      <LoginField
         label="Confirmar contraseña"
         name="confirmacion"
-        inputType={tipo}
+        type={tipo}
         autoComplete="new-password"
         required
-        error={Boolean(error("confirmacion"))}
-        helper={error("confirmacion")}
+        error={error("confirmacion")}
       />
-      {estado.error && !estado.campo && <p className="text-caption text-status-danger">{estado.error}</p>}
-      <Button type="submit" size="lg" className="w-full" disabled={guardando}>
-        {guardando ? "Guardando…" : "Guardar y continuar"}
-      </Button>
+      <LoginButton type="submit" className="mt-1 w-full" disabled={guardando} aria-busy={guardando}>
+        {guardando && <LoaderCircle size={18} className="animate-spin" aria-hidden />}
+        {guardando ? "Guardando..." : "Guardar y continuar"}
+      </LoginButton>
+      {estado.error && !estado.campo && <AccessAlert>{estado.error}</AccessAlert>}
     </form>
   );
 }
