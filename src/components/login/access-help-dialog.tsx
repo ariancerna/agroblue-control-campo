@@ -1,33 +1,27 @@
 "use client";
 
-import { useActionState } from "react";
-import { CircleCheck, KeyRound, LifeBuoy } from "lucide-react";
+import { useActionState, useEffect, useRef } from "react";
+import { X } from "lucide-react";
 import { reportarProblemaDeAcceso, type EstadoAyuda } from "@/app/login/actions";
-import { Button } from "@/components/ui/button";
-import { Callout } from "@/components/ui/callout";
-import { Dialog } from "@/components/ui/dialog";
-import { Field } from "@/components/ui/field";
+import { cn } from "@/lib/cn";
+import { LoginButton, LoginField, focoVisible } from "./login-controls";
 
 export type MotivoAyuda = "contrasena" | "acceso";
 
-const TEXTOS: Record<MotivoAyuda, { titulo: string; descripcion: string; aviso: string; detalle: string }> = {
+const TEXTOS: Record<MotivoAyuda, { titulo: string; descripcion: string }> = {
   contrasena: {
-    titulo: "¿Olvidaste tu contraseña?",
-    descripcion: "Las contraseñas las restablece un administrador.",
-    aviso: "Por seguridad, la contraseña no se cambia desde aquí",
-    detalle:
-      "Envía la solicitud y un administrador te contactará para darte una contraseña temporal. Al ingresar, el sistema te pedirá crear una nueva.",
+    titulo: "Restablecer contraseña",
+    descripcion:
+      "Las contraseñas las restablece Soporte TI. Envía el reporte y te darán una contraseña temporal; al ingresar, el sistema te pedirá crear una nueva.",
   },
   acceso: {
-    titulo: "¿No puedes ingresar?",
-    descripcion: "Reporta el problema a la Mesa de ayuda de TI.",
-    aviso: "Soporte TI revisará tu cuenta",
-    detalle:
-      "Si tu usuario está bloqueado o no reconoce tus datos, envía la solicitud y Soporte TI se comunicará contigo.",
+    titulo: "Reportar problema de acceso",
+    descripcion:
+      "Se registrará un ticket en la Mesa de ayuda a tu nombre. Soporte TI revisará tu cuenta y se comunicará contigo.",
   },
 };
 
-/** Solicitud de ayuda desde el inicio de sesión: crea un ticket de acceso a nombre del usuario. */
+/** Reporte desde el inicio de sesión: crea un ticket de acceso a nombre del usuario indicado. */
 export function AccessHelpDialog({
   motivo,
   usuarioInicial,
@@ -37,54 +31,95 @@ export function AccessHelpDialog({
   usuarioInicial: string;
   onClose: () => void;
 }) {
+  const ref = useRef<HTMLDialogElement>(null);
   const [estado, enviar, enviando] = useActionState<EstadoAyuda, FormData>(reportarProblemaDeAcceso, {});
   const textos = TEXTOS[motivo ?? "acceso"];
-  const Icono = motivo === "contrasena" ? KeyRound : LifeBuoy;
+  const enviado = Boolean(estado.mensaje);
+
+  // Dialog nativo: atrapa el foco, cierra con Escape y devuelve el foco al enlace que lo abrió.
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (motivo && !dialog.open) {
+      dialog.showModal();
+      // showModal enfoca el primer control (el botón de cerrar): se empieza por el campo Usuario.
+      dialog.querySelector<HTMLInputElement>("input:not([type='hidden'])")?.focus();
+    }
+    if (!motivo && dialog.open) dialog.close();
+  }, [motivo]);
 
   return (
-    <Dialog
-      open={motivo !== null}
+    <dialog
+      ref={ref}
       onClose={onClose}
-      title={textos.titulo}
-      description={textos.descripcion}
-      footer={
-        estado.mensaje ? (
-          <Button onClick={onClose}>Entendido</Button>
-        ) : (
-          <>
-            <Button variant="secondary" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button type="submit" form="form-ayuda-acceso" disabled={enviando}>
-              {enviando ? "Enviando…" : "Enviar solicitud"}
-            </Button>
-          </>
-        )
-      }
+      onClick={(e) => {
+        if (e.target === ref.current) onClose();
+      }}
+      aria-labelledby="ayuda-acceso-titulo"
+      className="m-auto w-[calc(100%-2rem)] max-w-[460px] rounded-[8px] border border-login-divider bg-login-surface p-0 text-login-text backdrop:bg-login-shade/50"
     >
-      {estado.mensaje ? (
-        <div role="status" className="flex items-start gap-3">
-          <CircleCheck size={20} className="shrink-0 text-accent-leaf" aria-hidden />
-          <p className="text-small-regular text-text-secondary">{estado.mensaje}</p>
+      {motivo && (
+        <div className="flex flex-col gap-5 p-6">
+          <div className="flex items-start gap-4">
+            <h2 id="ayuda-acceso-titulo" className="min-w-0 flex-1 text-[18px] leading-[26px] font-semibold">
+              {textos.titulo}
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar"
+              className={cn(
+                "-mt-1 -mr-2 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[6px] text-login-text-muted hover:bg-login-subtle hover:text-login-text",
+                focoVisible,
+              )}
+            >
+              <X size={18} aria-hidden />
+            </button>
+          </div>
+
+          {enviado ? (
+            <>
+              <p
+                role="status"
+                className="rounded-[6px] border border-login-success/30 bg-login-success-soft px-4 py-3.5 text-[15px] leading-[22px] text-login-success"
+              >
+                {/* Mismo mensaje exista o no la cuenta: no revela qué usuarios existen. */}
+                {estado.mensaje}
+              </p>
+              <div className="flex justify-end">
+                <LoginButton onClick={onClose} autoFocus>
+                  Cerrar
+                </LoginButton>
+              </div>
+            </>
+          ) : (
+            <form action={enviar} className="flex flex-col gap-5">
+              <p className="text-[15px] leading-[22px] text-login-text-secondary">{textos.descripcion}</p>
+              <input type="hidden" name="motivo" value={motivo} />
+              <LoginField
+                label="Usuario"
+                name="usuario"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                autoFocus
+                defaultValue={usuarioInicial}
+                error={estado.error}
+                hint="El usuario con el que ingresas al sistema."
+              />
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <LoginButton variant="secondary" onClick={onClose}>
+                  Cancelar
+                </LoginButton>
+                <LoginButton type="submit" disabled={enviando} aria-busy={enviando}>
+                  {enviando ? "Enviando..." : "Enviar reporte"}
+                </LoginButton>
+              </div>
+            </form>
+          )}
         </div>
-      ) : (
-        <form id="form-ayuda-acceso" action={enviar} className="flex flex-col gap-4">
-          <Callout icon={Icono} title={textos.aviso} description={textos.detalle} />
-          <input type="hidden" name="motivo" value={motivo ?? "acceso"} />
-          <Field
-            label="Usuario"
-            name="usuario"
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            required
-            autoFocus
-            defaultValue={usuarioInicial}
-            error={Boolean(estado.error)}
-            helper={estado.error ?? "El usuario con el que ingresas al sistema."}
-          />
-        </form>
       )}
-    </Dialog>
+    </dialog>
   );
 }
