@@ -1,18 +1,20 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
-import { Check, ChevronRight, Eye, EyeOff, LifeBuoy, ShieldCheck } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { iniciarSesion, type EstadoLogin } from "@/app/login/actions";
-import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
+import { cn } from "@/lib/cn";
 import { AccessHelpDialog, type MotivoAyuda } from "./access-help-dialog";
+import { AccessAlert } from "./access-layout";
+import { LoginButton, LoginField, LoginLinkButton, PasswordToggle, focoVisible } from "./login-controls";
 
 export function LoginForm() {
   const [estado, accionLogin, ingresando] = useActionState<EstadoLogin, FormData>(iniciarSesion, {});
   const formulario = useRef<HTMLFormElement>(null);
   const [verPassword, setVerPassword] = useState(false);
-  const [recordar, setRecordar] = useState(true);
-  // Ayuda de acceso: se abre en una ventana aparte para que Enter siempre inicie sesión.
+  // Desmarcado por defecto: en el fundo hay tablets que usan varias personas.
+  const [recordar, setRecordar] = useState(false);
+  // La ayuda de acceso se abre en una ventana aparte para que Enter siempre inicie sesión.
   const [ayuda, setAyuda] = useState<{ motivo: MotivoAyuda | null; usuario: string; vez: number }>({
     motivo: null,
     usuario: "",
@@ -25,18 +27,12 @@ export function LoginForm() {
     setAyuda((previa) => ({ motivo, usuario, vez: previa.vez + 1 }));
   }
 
+  const conError = Boolean(estado.error) && !ingresando;
+
   return (
     <>
-      <form ref={formulario} action={accionLogin} className="flex w-full max-w-[400px] flex-col items-start gap-5">
-        <div className="flex w-full flex-col gap-2">
-          <p className="text-overline uppercase text-brand-primary">Bienvenido de nuevo</p>
-          <h1 className="text-h1 text-text-primary">Inicia sesión</h1>
-          <p className="text-body-regular text-text-secondary">
-            Ingresa con el usuario asignado por el área de Soporte TI.
-          </p>
-        </div>
-
-        <Field
+      <form ref={formulario} action={accionLogin} className="mt-8 flex flex-col gap-5">
+        <LoginField
           label="Usuario"
           name="usuario"
           autoComplete="username"
@@ -45,91 +41,48 @@ export function LoginForm() {
           autoFocus
           required
           defaultValue={estado.usuario}
-          error={Boolean(estado.error)}
+          invalid={conError}
+          hint="El usuario asignado por Soporte TI."
         />
 
-        <Field
+        <LoginField
           label="Contraseña"
           name="password"
-          inputType={verPassword ? "text" : "password"}
+          type={verPassword ? "text" : "password"}
           autoComplete="current-password"
           required
-          error={Boolean(estado.error)}
-          helper={estado.error}
-          trailing={
-            <button
-              type="button"
-              onClick={() => setVerPassword((v) => !v)}
-              aria-label={verPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-              className="shrink-0 cursor-pointer text-text-muted outline-none"
-            >
-              {verPassword ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
-            </button>
-          }
+          invalid={conError}
+          trailing={<PasswordToggle visible={verPassword} onToggle={() => setVerPassword((v) => !v)} />}
         />
 
-        <div className="flex w-full items-center">
-          <label className="flex min-w-px flex-1 cursor-pointer items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <label className="flex cursor-pointer items-center gap-2.5 text-[14px] leading-5 text-login-text">
             <input
               type="checkbox"
               name="recordar"
               checked={recordar}
               onChange={(e) => setRecordar(e.target.checked)}
-              className="peer sr-only"
+              className={cn("size-[18px] cursor-pointer accent-login-leaf", focoVisible)}
             />
-            <span
-              className={
-                recordar
-                  ? "flex size-[18px] shrink-0 items-center justify-center rounded-[5px] bg-brand-primary peer-focus-visible:shadow-focus"
-                  : "flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-border-strong bg-bg-surface peer-focus-visible:shadow-focus"
-              }
-              aria-hidden
-            >
-              {recordar && <Check size={12} className="text-text-on-brand" />}
-            </span>
-            <span className="text-small-regular whitespace-nowrap text-text-secondary">Recordar este equipo</span>
+            Recordar este equipo
           </label>
-          <button
-            type="button"
-            onClick={() => abrirAyuda("contrasena")}
-            className="cursor-pointer rounded-sm text-small-medium whitespace-nowrap text-brand-primary outline-none focus-visible:shadow-focus"
-          >
+          <LoginLinkButton onClick={() => abrirAyuda("contrasena")} className="text-[14px] leading-5">
             ¿Olvidaste tu contraseña?
-          </button>
+          </LoginLinkButton>
         </div>
 
-        <Button type="submit" size="lg" className="w-full" disabled={ingresando}>
-          {ingresando ? "Ingresando…" : "Ingresar al sistema"}
-        </Button>
+        <LoginButton type="submit" className="mt-1 w-full" disabled={ingresando} aria-busy={ingresando}>
+          {ingresando && <LoaderCircle size={18} className="animate-spin" aria-hidden />}
+          {ingresando ? "Ingresando..." : "Ingresar"}
+        </LoginButton>
 
-        <div className="flex w-full items-center gap-3">
-          <div className="h-px min-w-px flex-1 bg-border-default" />
-          <p className="text-caption whitespace-nowrap text-text-muted">Acceso seguro</p>
-          <div className="h-px min-w-px flex-1 bg-border-default" />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => abrirAyuda("acceso")}
-          className="flex w-full cursor-pointer items-center gap-3 rounded-[12px] border border-border-default bg-bg-subtle px-4 py-3.5 text-left outline-none focus-visible:shadow-focus"
-        >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-primary-soft">
-            <LifeBuoy size={18} className="text-brand-primary" aria-hidden />
-          </span>
-          <span className="flex min-w-px flex-1 flex-col gap-0.5 whitespace-nowrap">
-            <span className="text-small-medium text-text-primary">¿No puedes ingresar?</span>
-            <span className="text-caption text-text-muted">Reporta el problema a la Mesa de ayuda de TI</span>
-          </span>
-          <ChevronRight size={18} className="shrink-0 text-text-muted" aria-hidden />
-        </button>
-
-        <div className="flex items-center gap-1.5">
-          <ShieldCheck size={14} className="shrink-0 text-accent-leaf" aria-hidden />
-          <p className="text-caption whitespace-nowrap text-text-muted">
-            Conexión cifrada · Accesos según perfil de usuario
-          </p>
-        </div>
+        {conError && <AccessAlert>{estado.error}</AccessAlert>}
       </form>
+
+      <p className="mt-6 text-center text-[14px] leading-5 text-login-text-muted">
+        ¿No puedes ingresar?{" "}
+        <LoginLinkButton onClick={() => abrirAyuda("acceso")}>Reportar a Mesa de ayuda</LoginLinkButton>
+      </p>
 
       <AccessHelpDialog
         key={ayuda.vez}

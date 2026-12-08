@@ -45,11 +45,6 @@
   --color-sidebar-border: #232a55;
   --color-sidebar-text: #a9b0d3;
 
-  /* Panel de marca del inicio de sesión (degradado) */
-  --color-brand-night: #0f1436;
-  --color-brand-dusk: #1a2461;
-  --color-brand-lagoon: #174d52;
-
   /*
    * Pantallas de acceso (inicio de sesión y primera contraseña): paleta propia,
    * siempre clara aunque el equipo use tema oscuro.
