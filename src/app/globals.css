@@ -50,6 +50,27 @@
   --color-brand-dusk: #1a2461;
   --color-brand-lagoon: #174d52;
 
+  /*
+   * Pantallas de acceso (inicio de sesión y primera contraseña): paleta propia,
+   * siempre clara aunque el equipo use tema oscuro.
+   */
+  --color-login-primary: #2b3a67;
+  --color-login-primary-hover: #212d52;
+  --color-login-leaf: #3f7d4e; /* solo foco y casilla */
+  --color-login-text: #1d2230;
+  --color-login-text-secondary: #4a5162;
+  --color-login-text-muted: #5c6373;
+  --color-login-text-inverse: #ffffff; /* sobre la foto y el botón principal */
+  --color-login-border: #8b91a0; /* contorno de campos: contraste 3:1 */
+  --color-login-divider: #dfe2e8;
+  --color-login-surface: #ffffff;
+  --color-login-subtle: #f5f6f8;
+  --color-login-danger: #b42318;
+  --color-login-danger-soft: #fef3f2;
+  --color-login-success: #2f6b3e;
+  --color-login-success-soft: #eef6f0;
+  --color-login-shade: #0b0f14;
+
   /* Encabezado de la app móvil (degradado) */
   --color-hero-from: #0f1436;
   --color-hero-to: #1f2b73;
@@ -69,6 +90,7 @@
     0 1px 3px 0 color-mix(in srgb, var(--color-text-primary) 6%, transparent);
   --shadow-fab: 0 8px 16px -4px color-mix(in srgb, var(--color-brand-primary) 35%, transparent);
   --shadow-success: 0 10px 24px 0 color-mix(in srgb, var(--color-accent-leaf) 35%, transparent);
+  --shadow-login-focus: 0 0 0 1px var(--color-login-leaf);
 
   /* Tipografía */
   --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui,
@@ -220,6 +242,27 @@
     caret-color: var(--color-text-primary);
     box-shadow: 0 0 0 1000px var(--color-bg-surface) inset;
     transition: background-color 9999s ease-out;
+  }
+
+  /* Pantallas de acceso: siempre claras, también al autocompletar. */
+  .pantalla-acceso {
+    color-scheme: light;
+  }
+  body:has(.pantalla-acceso) {
+    background-color: var(--color-login-surface);
+  }
+  .pantalla-acceso input:-webkit-autofill,
+  .pantalla-acceso input:-webkit-autofill:hover,
+  .pantalla-acceso input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--color-login-text);
+    caret-color: var(--color-login-text);
+    box-shadow: 0 0 0 1000px var(--color-login-surface) inset;
+  }
+
+  /* Edge agrega su propio botón para ver la contraseña; el formulario ya tiene uno. */
+  .pantalla-acceso input::-ms-reveal,
+  .pantalla-acceso input::-ms-clear {
+    display: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
