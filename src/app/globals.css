@@ -235,3 +235,17 @@
     color: var(--color-brand-primary-strong);
   }
 }
+
+/*
+ * Safari de iPhone y iPad amplía la página al tocar un campo con texto menor a 16 px.
+ * Solo en esos equipos (la condición únicamente la cumple Safari de iOS) los campos usan 16 px;
+ * en computadoras y Android se mantiene la tipografía del sistema. Fuera de las capas para
+ * prevalecer sobre las clases de tamaño. No se bloquea el zoom: se sigue pudiendo ampliar.
+ */
+@supports (-webkit-touch-callout: none) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
