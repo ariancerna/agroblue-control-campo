@@ -35,7 +35,8 @@ Proyecto final del curso **Gestión del Servicio TI**, Universidad Tecnológica 
 | Versión móvil | Inicio, navegación inferior y registro guiado de atenciones e insumos con la cámara del teléfono. Se instala en el celular como una app y funciona sin conexión. |
 
 La interfaz tiene tema claro y oscuro. Por defecto sigue la configuración del dispositivo, y cada persona
-puede elegir otro desde el inicio de sesión, el menú de su cuenta o Mi perfil.
+puede elegir otro desde el menú de su cuenta o Mi perfil. Las pantallas de acceso (inicio de sesión y
+cambio de la contraseña temporal) se muestran siempre en tema claro.
 
 ## Reglas de negocio
 
@@ -104,7 +105,7 @@ la interfaz.
 | Capa | Tecnología |
 | --- | --- |
 | Aplicación | [Next.js 16](https://nextjs.org) (App Router, Server Components y Server Actions) con TypeScript |
-| Interfaz | [Tailwind CSS 4](https://tailwindcss.com), [lucide-react](https://lucide.dev) y la tipografía Plus Jakarta Sans |
+| Interfaz | [Tailwind CSS 4](https://tailwindcss.com), [lucide-react](https://lucide.dev) y las tipografías Plus Jakarta Sans (aplicación) e IBM Plex Sans (pantallas de acceso) |
 | Base de datos | PostgreSQL en [Supabase](https://supabase.com) |
 | Acceso a datos | [Prisma ORM 7](https://www.prisma.io) con el adaptador `@prisma/adapter-pg` |
 | Autenticación | Supabase Auth |
