@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, LifeBuoy, X } from "lucide-react";
+import { Camera, X } from "lucide-react";
 import { confirmarAdjunto, nuevoTicket } from "@/app/(app)/mesa-de-ayuda/actions";
 import { toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,8 @@ const seleccionada: Record<Prioridad, string> = {
   ALTA: "border-[1.5px] border-status-danger bg-status-danger-soft text-status-danger",
 };
 
-export function NewTicketForm() {
+/** Formulario de un ticket nuevo; se muestra dentro de la ventana de "Nuevo ticket". */
+export function NewTicketForm({ onCancel }: { onCancel: () => void }) {
   const router = useRouter();
   const [tipo, setTipo] = useState<TipoTicket>("INCIDENCIA");
   const [categoria, setCategoria] = useState<CategoriaTicket>("SINCRONIZACION");
@@ -63,20 +64,7 @@ export function NewTicketForm() {
   };
 
   return (
-    <form
-      id="nuevo-ticket"
-      onSubmit={enviar}
-      className="flex w-full scroll-mt-6 flex-col items-start gap-4 rounded-lg border border-border-default bg-bg-surface p-6"
-      aria-busy={enviando}
-    >
-      <div className="flex w-full items-center gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 className="text-h3 text-text-primary">Reportar un problema</h2>
-          <p className="text-caption text-text-muted">Respuesta según prioridad</p>
-        </div>
-        <LifeBuoy size={20} className="shrink-0 text-brand-primary" aria-hidden />
-      </div>
-
+    <form onSubmit={enviar} className="flex w-full flex-col items-start gap-4" aria-busy={enviando}>
       <div role="radiogroup" aria-label="Tipo de ticket" className="flex w-full items-start gap-1 rounded-md bg-bg-canvas p-1">
         {(["INCIDENCIA", "SOLICITUD"] as TipoTicket[]).map((t) => (
           <button
@@ -200,9 +188,14 @@ export function NewTicketForm() {
         </p>
       )}
 
-      <Button type="submit" className="w-full" disabled={enviando}>
-        {enviando ? "Enviando…" : "Enviar ticket"}
-      </Button>
+      <div className="flex w-full flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end">
+        <Button type="button" variant="secondary" onClick={onCancel} disabled={enviando}>
+          Cancelar
+        </Button>
+        <Button type="submit" disabled={enviando}>
+          {enviando ? "Enviando…" : "Enviar ticket"}
+        </Button>
+      </div>
     </form>
   );
 }

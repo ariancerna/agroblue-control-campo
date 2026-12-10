@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { Check, Clock, LifeBuoy, Plus, Ticket } from "lucide-react";
+import { Check, Clock, LifeBuoy, Ticket } from "lucide-react";
 import { Topbar } from "@/components/layout/topbar";
 import { KnowledgeBaseButton } from "@/components/mesa/knowledge-base-button";
-import { NewTicketForm } from "@/components/mesa/new-ticket-form";
+import { NewTicketButton } from "@/components/mesa/new-ticket-button";
 import { SlaPoliciesCard } from "@/components/mesa/sla-policies-card";
 import { TicketsList } from "@/components/mesa/tickets-list";
-import { ButtonLink } from "@/components/ui/button";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { PageHeader } from "@/components/ui/page-header";
 import { requerirPermiso } from "@/lib/auth";
@@ -35,11 +34,7 @@ export default async function MesaDeAyudaPage({ searchParams }: PageProps<"/mesa
           actions={
             <>
               <KnowledgeBaseButton />
-              {puedeCrear && (
-                <ButtonLink href="#nuevo-ticket" icon={Plus}>
-                  Nuevo ticket
-                </ButtonLink>
-              )}
+              {puedeCrear && <NewTicketButton />}
             </>
           }
         />
@@ -54,7 +49,6 @@ export default async function MesaDeAyudaPage({ searchParams }: PageProps<"/mesa
         <div className="flex flex-col items-start gap-5 xl:flex-row">
           <TicketsList filas={mesa.filas} contadores={mesa.contadores} filtros={filtros} />
           <aside className="flex w-full shrink-0 flex-col gap-5 xl:w-[360px]">
-            {puedeCrear && <NewTicketForm />}
             <SlaPoliciesCard politicas={mesa.politicas} />
           </aside>
         </div>
