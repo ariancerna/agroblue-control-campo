@@ -239,12 +239,13 @@
     transition: background-color 9999s ease-out;
   }
 
-  /* Pantallas de acceso: siempre claras, también al autocompletar. */
+  /*
+   * Pantallas de acceso: siempre claras, también al autocompletar. Las reglas se limitan a la
+   * pantalla: no usar `body:has(.pantalla-acceso)`, porque Next.js deja la página anterior
+   * montada pero oculta y esa regla seguiría aplicándose al resto de la app.
+   */
   .pantalla-acceso {
     color-scheme: light;
-  }
-  body:has(.pantalla-acceso) {
-    background-color: var(--color-login-surface);
   }
   .pantalla-acceso input:-webkit-autofill,
   .pantalla-acceso input:-webkit-autofill:hover,
