@@ -3,7 +3,7 @@ import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import type { UsuarioSesion } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { MODULO_POR_RUTA, puedeEditar, puedeVer } from "@/lib/permisos";
+import { ACCESO_POR_RUTA, puedeEditar, puedeEntrar, puedeVer } from "@/lib/permisos";
 
 /** Tickets que cada usuario ve en la Mesa de ayuda: Soporte TI y Administración ven todos. */
 export function filtroTicketsVisibles(usuario: UsuarioSesion): Prisma.TicketWhereInput {
@@ -11,9 +11,10 @@ export function filtroTicketsVisibles(usuario: UsuarioSesion): Prisma.TicketWher
   return { solicitanteId: usuario.id };
 }
 
+/** Rutas del menú que el usuario puede abrir: así no aparece nada que lo devuelva con "sin permiso". */
 export function rutasPermitidas(usuario: UsuarioSesion): string[] {
-  return Object.entries(MODULO_POR_RUTA)
-    .filter(([, modulo]) => modulo === null || puedeVer(usuario.rol, modulo))
+  return Object.entries(ACCESO_POR_RUTA)
+    .filter(([, acceso]) => puedeEntrar(usuario.rol, acceso))
     .map(([ruta]) => ruta);
 }
 

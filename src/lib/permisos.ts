@@ -46,14 +46,26 @@ export function puedeEditar(rol: Rol, modulo: Modulo): boolean {
   return nivelDeAcceso(rol, modulo) === "edita";
 }
 
-/** Módulo al que pertenece cada ruta de la aplicación (el panel general lo ven todos). */
-export const MODULO_POR_RUTA: Record<string, Modulo | null> = {
+type AccesoRuta = { modulo: Modulo; nivel: Exclude<NivelAcceso, null> };
+
+/**
+ * Módulo y nivel que exige cada ruta del menú; debe coincidir con el `requerirPermiso` de su página.
+ * El panel general lo ven todos. Atenciones e Insumos son formularios de registro: piden "edita",
+ * así que un rol de solo lectura no los ve en el menú (consulta las atenciones en el Historial).
+ */
+export const ACCESO_POR_RUTA: Record<string, AccesoRuta | null> = {
   "/panel": null,
-  "/atenciones": "atenciones",
-  "/insumos": "insumos",
-  "/historial": "historial",
-  "/reportes": "reportes",
-  "/stock": "stock",
-  "/mesa-de-ayuda": "mesaAyuda",
-  "/usuarios": "usuarios",
+  "/atenciones": { modulo: "atenciones", nivel: "edita" },
+  "/insumos": { modulo: "insumos", nivel: "edita" },
+  "/historial": { modulo: "historial", nivel: "lectura" },
+  "/reportes": { modulo: "reportes", nivel: "lectura" },
+  "/stock": { modulo: "stock", nivel: "lectura" },
+  "/mesa-de-ayuda": { modulo: "mesaAyuda", nivel: "lectura" },
+  "/usuarios": { modulo: "usuarios", nivel: "lectura" },
 };
+
+/** Si el rol puede entrar a la ruta con el nivel que exige su página. */
+export function puedeEntrar(rol: Rol, acceso: AccesoRuta | null): boolean {
+  if (!acceso) return true;
+  return acceso.nivel === "edita" ? puedeEditar(rol, acceso.modulo) : puedeVer(rol, acceso.modulo);
+}

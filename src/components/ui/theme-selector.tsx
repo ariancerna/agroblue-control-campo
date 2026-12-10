@@ -36,7 +36,8 @@ export function ThemeSelector({ className, compacto = false }: { className?: str
               activo ? "bg-bg-surface text-text-primary shadow-xs" : "text-text-muted",
             )}
           >
-            <Icon size={compacto ? 16 : 14} aria-hidden />
+            {/* shrink-0: en espacios angostos el texto no debe aplastar el ícono. */}
+            <Icon size={compacto ? 16 : 14} className="shrink-0" aria-hidden />
             {!compacto && label}
           </button>
         );
